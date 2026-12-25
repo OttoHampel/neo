@@ -66,11 +66,8 @@ function updateBookCounters(total, wc) {
   if (wordMode === 'book') {
     if (totals.target > 0) {
       setText(wc, t('{current} / {target}', { current: fmtNum(total), target: fmtNum(totals.target) }));
-      wc.classList.toggle('chapter-goal-green', total >= totals.target);
-      wc.classList.toggle('chapter-goal-red', total < totals.target);
     } else {
       setText(wc, countLabel(total));
-      wc.classList.remove('chapter-goal-green', 'chapter-goal-red');
     }
   }
   wc.title = byChars() ? t('Click to cycle book / chapter character count') : t('Click to cycle book / chapter word count');
@@ -81,16 +78,10 @@ function updateBookCounters(total, wc) {
     const goal = cur ? chapterGoalState(cur, n) : null;
     if (goal && goal.target > 0) {
       setText(wc, t('{current} / {target}', { current: fmtNum(n), target: fmtNum(goal.target) }));
-      wc.classList.toggle('chapter-goal-green', goal.done);
-      wc.classList.toggle('chapter-goal-red', !goal.done);
     } else {
       setText(wc, cur && chapterKind(cur) !== 'chapter'
         ? (byChars() ? t('{name}: {n} characters', { name: chapterName(cur), n }) : t('{name}: {n} words', { name: chapterName(cur), n }))
         : (byChars() ? t('ch. {ch}: {n} characters', { ch: cur ? chapterNumber(cur) : 0, n }) : t('ch. {ch}: {n} words', { ch: cur ? chapterNumber(cur) : 0, n })));
-      if (goal) {
-        wc.classList.toggle('chapter-goal-green', goal.done);
-        wc.classList.toggle('chapter-goal-red', !goal.done);
-      } else wc.classList.remove('chapter-goal-green', 'chapter-goal-red');
     }
   }
   const pos = $('#pos-counter');

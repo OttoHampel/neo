@@ -495,8 +495,14 @@ function renderOutline(focusTarget) {
   const totals = chapterGoalTotals();
   if (totals.target > 0) {
     const total = document.createElement('div');
-    total.className = 'ol-goal-total' + (totals.current >= totals.target ? ' chapter-goal-green' : ' chapter-goal-red');
-    total.textContent = t('Total') + ': ' + t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) });
+    total.className = 'ol-goal-total';
+    const label = document.createElement('span');
+    label.className = 'ol-total-label';
+    label.textContent = t('Total');
+    const value = document.createElement('span');
+    value.className = 'ol-count ol-total-value';
+    value.textContent = t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) });
+    total.append(label, value);
     wrap.appendChild(total);
   }
 
@@ -570,7 +576,6 @@ function outlineLine(kind, chId, secId, index, label, text) {
     count.textContent = goal && goal.target
       ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
-    if (goal) count.classList.add(goal.done ? 'chapter-goal-green' : 'chapter-goal-red');
   }
 
   const save = () => {

@@ -78,6 +78,15 @@ const outlineCountGoalClass = () => js(`(() => {
   const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
   return count ? count.className : '';
 })()`);
+const outlineAlignment = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
+  const total = document.querySelector('.ol-goal-total .ol-total-value');
+  if (!count || !total) return null;
+  const a = count.getBoundingClientRect();
+  const b = total.getBoundingClientRect();
+  return { countLeft: a.left, countRight: a.right, totalLeft: b.left, totalRight: b.right };
+})()`);
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -131,7 +140,7 @@ test('a chapter without a target can be marked done manually', async () => {
   assert.equal(await goalRow(), '1');
 });
 
-test('the count keeps its color state without any done icon', async () => {
+test('the count keeps its normal color when the done status changes', async () => {
   const before = await goalTextColor();
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -140,7 +149,7 @@ test('the count keeps its color state without any done icon', async () => {
   await tick(300);
   assert.equal(await goalRow(), '1');
   assert.equal(await goalIcon(), '');
-  assert.notEqual(await goalTextColor(), before);
+  assert.equal(await goalTextColor(), before);
 });
 
 test('the done status can be toggled without losing the target', async () => {
@@ -176,7 +185,7 @@ test('removing a goal restores the plain count and Undo brings it back', async (
   assert.equal(await goalRow(), '1');
 });
 
-test('the status bar uses chapter and book goal totals with goal colors', async () => {
+test('the status bar uses the selected chapter and book goal totals', async () => {
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
     currentChapterId = id;
@@ -190,7 +199,6 @@ test('the status bar uses chapter and book goal totals with goal colors', async 
   })()`);
   await tick(300);
   assert.equal(await statusText(), '2 / 2');
-  const green = await statusColor();
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -201,15 +209,26 @@ test('the status bar uses chapter and book goal totals with goal colors', async 
   })()`);
   await tick(300);
   assert.equal(await statusText(), '1 / 2');
-  assert.notEqual(await statusColor(), green);
+
+  await js(`(async () => {
+    const ids = book.chapterOrder.filter((c) => isStory(c));
+    const second = ids[1];
+    if (!second) return;
+    currentChapterId = second;
+    wordMode = 'chapter';
+    updateCounters();
+  })()`);
+  await tick(300);
+  if (await js(`book.chapterOrder.filter((c) => isStory(c)).length > 1`)) {
+    assert.match(await statusText(), /0 \/|words|characters/);
+  }
 
   await js(`wordMode = 'book'; updateCounters()`);
   await tick(300);
   assert.equal(await statusText(), '1 / 2');
-  assert.equal(await js(`document.querySelectorAll('.n-goal-done, .ob-goal-done, .ol-goal-done').length`), 0);
 });
 
-test('the Outline list shows plain counts, progress, and goal colors', async () => {
+test('the Outline list shows plain counts and aligned totals', async () => {
   await js(`library.outlineView = 'list';`);
   await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
   await tick(300);
@@ -241,7 +260,10 @@ test('the Outline list shows plain counts, progress, and goal colors', async () 
   assert.equal(await outlineCount(), '2 / 2');
   assert.equal(await outlineGoalIcon(), '');
   const color = await outlineCountColor();
-  assert.match(await outlineTotal(), /^Total: 2 \/ 2$|^Gesamt: 2 \/ 2$/);
+  assert.match(await outlineTotal(), /^(?:Total|Gesamt)?2 \/ 2$/);
+  const aligned = await outlineAlignment();
+  assert.ok(aligned);
+  assert.ok(Math.abs(aligned.countRight - aligned.totalRight) <= 1);
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -253,7 +275,6 @@ test('the Outline list shows plain counts, progress, and goal colors', async () 
   await tick(300);
   assert.equal(await outlineCount(), '1 / 2');
   assert.equal(await outlineGoalIcon(), '');
-  assert.match(await outlineCountGoalClass(), /chapter-goal-red/);
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -262,7 +283,6 @@ test('the Outline list shows plain counts, progress, and goal colors', async () 
   })()`);
   await tick(300);
   assert.equal(await outlineCount(), '1');
-  assert.match(await outlineCountGoalClass(), /chapter-goal-green/);
 });
 
 async function main() {
@@ -278,7 +298,8 @@ async function main() {
     await js(`(async () => {
       document.getElementById('firstrun').hidden = true;
       await addImportedBooks([{ name: 'Chapter Goals', chapters: [
-        { title: 'One', paras: [{ text: 'Two words' }] }
+          { title: 'One', paras: [{ text: 'Two words' }] },
+          { title: 'Two', paras: [{ text: '' }] }
       ] }], library.shelves[0]);
       await openBook(library.shelves[0].bookIds[library.shelves[0].bookIds.length - 1]);
       const id = book.chapterOrder.find((c) => isStory(c));
