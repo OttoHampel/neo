@@ -208,6 +208,7 @@ function wireChapterBody(body, chId) {
     if (guardMarkerDelete(e, body, chId)) return;
     // "Espere -" then Enter: the dash goes in before the paragraph ends
     if (e.key === 'Enter') dialogueDashKey(e, body);
+    if (handleMarkdownListEnter(e, body, chId)) return;
     if (handleEnter(e, body, chId)) return;
     if (handleTabSpacing(e)) return;
     smartKeys(e, body);

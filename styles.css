@@ -928,6 +928,23 @@ body.paged #paper:not(.script) #tp-author { font-size: calc(14px * var(--page-zo
 /* Flush paragraphs (⇧Enter): prose with no first-line indent — a report,
    a list, an email inside the story */
 .chapter-body p.flush { text-indent: 0 !important; }
+/* Markdown list markers: the marker is screen-only, while the paragraph
+   stays ordinary HTML and the words stay in the chapter file. */
+.chapter-body p.neo-list {
+  position: relative;
+  text-indent: 0 !important;
+  padding-inline-start: 2em;
+}
+.chapter-body p.neo-list-unordered::before {
+  content: "•";
+  position: absolute;
+  left: 0.6em;
+}
+.chapter-body p.neo-list-ordered::before {
+  content: attr(data-list-number) ".";
+  position: absolute;
+  left: 0;
+}
 /* a poetry paragraph is one italic; emphasis inside it stands upright, as
    typesetters set it (and as every export does, see paraRuns in app.js) */
 .chapter-body i i { font-style: normal; }

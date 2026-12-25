@@ -784,11 +784,92 @@ document.addEventListener('keydown', (e) => {
   selectChars(just.block, caret, caret);
 }, true);
 
+function markdownListMarker(text) {
+  if (text === '-') return { kind: 'unordered', number: null };
+  if (text === '1.') return { kind: 'ordered', number: 1 };
+  return null;
+}
+
+function markdownListKey(e, body) {
+  if (!e || !([' ', 'Space', 'Spacebar'].includes(e.key) || e.code === 'Space') || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.keyCode === 229) return false;
+  if (!body.matches || !body.matches('.chapter-body') || body.classList.contains('script-body') || body.closest('#snap-view')) return false;
+  const block = caretBlock(body);
+  if (!block || block.matches('.scene-break, .ghost, .poetry, .litrpg, .neo-list')) return false;
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !sel.isCollapsed) return false;
+  const r = sel.getRangeAt(0);
+  if (block.textContent.trim() === '') return false;
+  const marker = markdownListMarker(block.textContent);
+  if (!marker) return false;
+  const pre = document.createRange();
+  pre.setStart(block, 0);
+  pre.setEnd(r.startContainer, r.startOffset);
+  if (pre.toString() !== block.textContent) return false;
+  const chapter = body.closest('.chapter');
+  const chId = chapter && chapter.dataset.id;
+  if (!chId) return false;
+  e.preventDefault();
+  snapshotStructure(marker.kind === 'unordered' ? 'markdown unordered list' : 'markdown ordered list');
+  selectChars(block, 0, block.textContent.length);
+  document.execCommand('delete');
+  block.className = 'neo-list neo-list-' + (marker.kind === 'unordered' ? 'unordered' : 'ordered');
+  if (marker.number !== null) block.dataset.listNumber = String(marker.number);
+  block.removeAttribute('data-first');
+  block.innerHTML = '<br>';
+  placeCaret(block, 0);
+  syncChapter(body, chId);
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+
+function handleMarkdownListEnter(e, body, chId) {
+  if (!e || e.key !== 'Enter' || e.shiftKey || e.altKey) return false;
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey) return false;
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !sel.isCollapsed) return false;
+  const block = caretBlock(body);
+  if (!block || !block.classList.contains('neo-list')) return false;
+  e.preventDefault();
+  enterRun = 0;
+  if (block.textContent.trim() === '') {
+    snapshotStructure('markdown list ended');
+    block.className = '';
+    block.removeAttribute('data-list-number');
+    block.innerHTML = '<br>';
+    placeCaret(block, 0);
+    syncChapter(body, chId);
+    resetNativeUndo();
+    breakRun++;
+    return true;
+  }
+  snapshotStructure('markdown list point');
+  quietJunkSpans(block);
+  document.execCommand('insertParagraph');
+  const cur = caretBlock(body);
+  if (cur && cur !== block) {
+    cur.className = block.className;
+    cur.removeAttribute('data-first');
+    if (block.classList.contains('neo-list-ordered')) {
+      const number = Number.parseInt(block.dataset.listNumber || '1', 10);
+      cur.dataset.listNumber = String(Number.isFinite(number) ? number + 1 : 1);
+    } else {
+      cur.removeAttribute('data-list-number');
+    }
+    if (!cur.textContent.trim()) cur.innerHTML = '<br>';
+  }
+  syncChapter(body, chId);
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+
 function smartKeys(e, body) {
   // a field can reach smartKeys twice (its own handler and the page-wide
   // one below): the first pass wins
   if (e.defaultPrevented) return;
   if (litrpgKey(e, body)) return;
+  if (markdownListKey(e, body)) return;
   dialogueDashKey(e, body);
   autoCapKey(e, body);
   if (e.defaultPrevented) return;
