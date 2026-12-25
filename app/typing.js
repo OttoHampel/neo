@@ -681,14 +681,24 @@ function chapterStartBackspace(e, body, chId) {
     book.sectionNotes[prevId] = [...(book.sectionNotes[prevId] || []), ...book.sectionNotes[chId]];
     delete book.sectionNotes[chId];
   }
+  const hadSourceSectionGoals = !!(book.sectionGoals && book.sectionGoals[chId] &&
+    Object.values(book.sectionGoals[chId]).some((goal) => goal && Number(goal.target) > 0));
+  if (book.sectionGoals && book.sectionGoals[chId]) {
+    book.sectionGoals[prevId] = book.sectionGoals[prevId] || {};
+    for (const [secId, goal] of Object.entries(book.sectionGoals[chId])) {
+      if (!book.sectionGoals[prevId][secId]) book.sectionGoals[prevId][secId] = goal;
+    }
+    delete book.sectionGoals[chId];
+  }
   if (book.chapterGoals) {
-    if (!(book.chapterGoals[prevId]) && book.chapterGoals[chId]) book.chapterGoals[prevId] = book.chapterGoals[chId];
+    if (!hadSourceSectionGoals && !(book.chapterGoals[prevId]) && book.chapterGoals[chId]) book.chapterGoals[prevId] = book.chapterGoals[chId];
     delete book.chapterGoals[chId];
   }
   if (book.chapterTitles) delete book.chapterTitles[chId];
   if (book.chapterNotes) delete book.chapterNotes[chId];
   if (book.chapterKinds) delete book.chapterKinds[chId];
   if (book.chapterGoals) delete book.chapterGoals[chId];
+  if (book.sectionGoals) delete book.sectionGoals[chId];
   book.chapterOrder = book.chapterOrder.filter((c) => c !== chId);
   delete chapterHTML[chId];
   clearTimeout(saveTimers[chId]);
@@ -967,6 +977,30 @@ function splitChapterAt(body, chId, block, sel, was) {
   const idx = book.chapterOrder.indexOf(chId);
   const newId = createChapterAt(idx + 1);
   chapterHTML[newId] = captureParas(parts) || '<p><br></p>';
+  if (book.sectionNotes && book.sectionNotes[chId]) {
+    const movedIds = new Set(parts.flatMap((p) => p.dataset && p.dataset.secId ? [p.dataset.secId] : []));
+    if (movedIds.size) {
+      const movedNotes = book.sectionNotes[chId].filter((sec) => movedIds.has(sec.id));
+      if (movedNotes.length) book.sectionNotes[newId] = movedNotes;
+      book.sectionNotes[chId] = book.sectionNotes[chId].filter((sec) => !movedIds.has(sec.id));
+      if (!book.sectionNotes[chId].length) delete book.sectionNotes[chId];
+    }
+  }
+  if (book.sectionGoals && book.sectionGoals[chId]) {
+    const moved = new Set();
+    for (const p of parts) {
+      if (p.dataset && p.dataset.secId) moved.add(p.dataset.secId);
+    }
+    if (moved.size) {
+      book.sectionGoals[newId] = {};
+      for (const secId of moved) {
+        if (book.sectionGoals[chId][secId]) book.sectionGoals[newId][secId] = book.sectionGoals[chId][secId];
+        delete book.sectionGoals[chId][secId];
+      }
+      if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+      if (!Object.keys(book.sectionGoals[newId]).length) delete book.sectionGoals[newId];
+    }
+  }
   persistChapter(newId);
   renderChapters();
   settle();

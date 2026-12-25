@@ -1124,9 +1124,8 @@ body.vim-nav .chapter-body, body.vim-nav #aux-editor { caret-color: var(--accent
 .ol-text:focus { border-bottom-color: #d8d2c2; }
 .ol-text:empty::before { color: #b9b4a8; font-style: italic; }
 .ol-count { flex-shrink: 0; font-size: 11px; color: inherit; white-space: nowrap; }
-.ol-goal-total { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; margin: 14px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); font-size: 12px; }
-.ol-total-label { grid-column: 2; }
-.ol-total-value { grid-column: 3; }
+.ol-goal-total { display: flex; justify-content: flex-end; margin: 14px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); font-size: 12px; }
+.ol-total-value { text-align: right; }
 .ol-chapter .ol-text:empty::before { content: var(--ph-ol-chapter, 'What happens in this chapter…'); }
 .ol-section .ol-text:empty::before { content: var(--ph-ol-section, 'What happens in this section…'); }
 .ol-part { margin-top: 26px; }

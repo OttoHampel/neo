@@ -404,6 +404,7 @@ async function deleteChapterQuiet(chId) {
   if (book.chapterNotes) delete book.chapterNotes[chId];
   if (book.chapterKinds) delete book.chapterKinds[chId];
   if (book.chapterGoals) delete book.chapterGoals[chId];
+  if (book.sectionGoals) delete book.sectionGoals[chId];
   stickies = stickies.filter((s) => s.chapterId !== chId);
   writeSidecar(book.id, 'stickies', stickies);
   const bookId = book.id;

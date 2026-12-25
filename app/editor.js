@@ -300,6 +300,8 @@ async function deleteChapterToDarlings(chId, quiet = false) {
 }
 
 async function setChapterGoalTarget(chId, raw) {
+  const sectionMap = book.sectionGoals && book.sectionGoals[chId];
+  if (sectionMap && Object.values(sectionMap).some((goal) => goal && Number(goal.target) > 0)) return false;
   const target = chapterGoalTarget(raw);
   if (raw.trim() && target === null) return false;
   const goal = chapterGoalOf(chId);
@@ -348,6 +350,30 @@ async function removeChapterGoal(chId) {
   return true;
 }
 
+async function setSectionGoalTarget(chId, secId, raw) {
+  const target = chapterGoalTarget(raw);
+  if (raw.trim() && target === null) return false;
+  const seg = typeof chapterSegments === 'function'
+    ? chapterSegments(chId).find((item) => item.id === secId)
+    : null;
+  snapshotStructure('section goal');
+  book.sectionGoals = book.sectionGoals || {};
+  book.sectionGoals[chId] = book.sectionGoals[chId] || {};
+  if (target) book.sectionGoals[chId][secId] = { target, done: !!(seg && seg.words >= target) };
+  else delete book.sectionGoals[chId][secId];
+  if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+  await saveMeta();
+  updateCounters();
+  renderNav();
+  if (currentTab === 'outline') {
+    if (boardShowing()) renderBoardLater();
+    else renderOutline();
+  }
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+
 // Right-click a chapter's box in the Chapters pane, its heading, or its
 // line in the outline: what it is (a chapter, a part, one of the pages a
 // book carries), or Delete. Resolves to the choice once it's made.
@@ -368,9 +394,15 @@ async function chapterMenu(chId, x = 0, y = 0, from = null) {
   if (STORY_KINDS.includes(kind)) {
     items.push('-');
     const goal = chapterGoalOf(chId);
-    items.push(
-      { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' }
-    );
+    const sectionMap = book.sectionGoals && book.sectionGoals[chId];
+    const hasSectionGoals = !!(sectionMap && Object.values(sectionMap).some((entry) => entry && Number(entry.target) > 0));
+    if (hasSectionGoals) {
+      items.push({ label: t('Chapter Goal from Section Goals'), value: 'chapterGoalFromSections', checked: true, disabled: true });
+    } else {
+      items.push(
+        { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' }
+      );
+    }
     if (!goal || !goal.target) {
       items.push({ label: goal && goal.done ? t('Mark Chapter Not Done') : t('Mark Chapter Done'), value: 'chapterGoalDone', checked: !!(goal && goal.done) });
     }

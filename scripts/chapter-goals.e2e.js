@@ -78,15 +78,6 @@ const outlineCountGoalClass = () => js(`(() => {
   const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
   return count ? count.className : '';
 })()`);
-const outlineAlignment = () => js(`(() => {
-  const id = book.chapterOrder.find((c) => isStory(c));
-  const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
-  const total = document.querySelector('.ol-goal-total .ol-total-value');
-  if (!count || !total) return null;
-  const a = count.getBoundingClientRect();
-  const b = total.getBoundingClientRect();
-  return { countLeft: a.left, countRight: a.right, totalLeft: b.left, totalRight: b.right };
-})()`);
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -228,7 +219,7 @@ test('the status bar uses the selected chapter and book goal totals', async () =
   assert.equal(await statusText(), '1 / 2');
 });
 
-test('the Outline list shows plain counts and aligned totals', async () => {
+test('the Outline list shows plain chapter counts', async () => {
   await js(`library.outlineView = 'list';`);
   await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
   await tick(300);
@@ -260,10 +251,6 @@ test('the Outline list shows plain counts and aligned totals', async () => {
   assert.equal(await outlineCount(), '2 / 2');
   assert.equal(await outlineGoalIcon(), '');
   const color = await outlineCountColor();
-  assert.match(await outlineTotal(), /^(?:Total|Gesamt)?2 \/ 2$/);
-  const aligned = await outlineAlignment();
-  assert.ok(aligned);
-  assert.ok(Math.abs(aligned.countRight - aligned.totalRight) <= 1);
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));

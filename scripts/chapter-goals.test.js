@@ -14,8 +14,8 @@ const context = vm.createContext({
   chapterWords: (chId) => ({ 'ch-a': 120, 'ch-b': 300 }[chId] || 0)
 });
 vm.runInContext(app.slice(start, end), context);
-vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals };', context);
-const { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals } = context.api;
+vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterSectionGoalSummary };', context);
+const { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterSectionGoalSummary } = context.api;
 
 test('old chapters without chapterGoals have no goal', () => {
   context.book = { chapterGoals: undefined };
@@ -67,5 +67,52 @@ test('chapter goal totals sum only chapters that have targets', () => {
       'ch-b': { target: 200, done: true }
     }
   };
-  assert.deepEqual(JSON.parse(JSON.stringify(chapterGoalTotals())), { current: 420, target: 700 });
+  assert.deepEqual(JSON.parse(JSON.stringify(chapterGoalTotals())), { current: 420, target: 700, partial: false });
+});
+
+test('section goal parsing and progress stay separate from chapter goals', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: { 'ch-one': { 'sec-a': { target: 300, done: false } } }
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(sectionGoalOf('ch-one', 'sec-a'))), { target: 300, done: false });
+  assert.equal(sectionGoalState('ch-one', 'sec-a', 299).done, false);
+  assert.equal(sectionGoalState('ch-one', 'sec-a', 300).done, true);
+});
+
+test('all section goals make a complete derived chapter target', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 999, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 300, done: false },
+        'sec-b': { target: 200, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 300 },
+    { id: 'sec-b', words: 200 }
+  ];
+  const summary = chapterSectionGoalSummary('ch-one');
+  assert.equal(summary.mode, 'sections');
+  assert.equal(summary.complete, true);
+  assert.equal(summary.partial, false);
+  assert.equal(summary.target, 500);
+  assert.equal(summary.done, true);
+});
+
+test('missing one section goal makes the chapter target partial and never done', () => {
+  context.book = {
+    sectionGoals: { 'ch-one': { 'sec-a': { target: 300, done: true } } }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 300 },
+    { id: 'sec-b', words: 100 }
+  ];
+  const summary = chapterSectionGoalSummary('ch-one');
+  assert.equal(summary.complete, false);
+  assert.equal(summary.partial, true);
+  assert.equal(summary.target, 300);
+  assert.equal(summary.done, false);
 });

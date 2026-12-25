@@ -10,10 +10,27 @@ function bookWordCount() {
 }
 
 function syncChapterGoalStatus() {
-  if (!book || !book.chapterGoals) return;
   let changed = false;
   for (const chId of book.chapterOrder) {
     if (!isStory(chId)) continue;
+    if (typeof chapterSegments === 'function') {
+      const segs = chapterSegments(chId);
+      for (const seg of segs) {
+        if (!seg.id) continue;
+        const goal = sectionGoalOf(chId, seg.id);
+        if (!goal || !goal.target) continue;
+        const reached = seg.words >= goal.target;
+        if (goal.done !== reached) {
+          book.sectionGoals = book.sectionGoals || {};
+          book.sectionGoals[chId] = book.sectionGoals[chId] || {};
+          book.sectionGoals[chId][seg.id].done = reached;
+          changed = true;
+        }
+      }
+      const sectionMap = book.sectionGoals && book.sectionGoals[chId];
+      if (sectionMap && Object.values(sectionMap).some((goal) => goal && Number(goal.target) > 0)) continue;
+    }
+    if (!book.chapterGoals) continue;
     const goal = chapterGoalOf(chId);
     if (!goal || !goal.target) continue;
     const reached = chapterWords(chId) >= goal.target;
@@ -65,7 +82,7 @@ function updateBookCounters(total, wc) {
   const totals = chapterGoalTotals();
   if (wordMode === 'book') {
     if (totals.target > 0) {
-      setText(wc, t('{current} / {target}', { current: fmtNum(total), target: fmtNum(totals.target) }));
+      setText(wc, t('{current} / {target}', { current: fmtNum(total), target: fmtNum(totals.target) }) + (totals.partial ? ' · ' + t('Partial target') : ''));
     } else {
       setText(wc, countLabel(total));
     }
@@ -77,7 +94,7 @@ function updateBookCounters(total, wc) {
     const n = cur ? chapterWords(cur) : 0;
     const goal = cur ? chapterGoalState(cur, n) : null;
     if (goal && goal.target > 0) {
-      setText(wc, t('{current} / {target}', { current: fmtNum(n), target: fmtNum(goal.target) }));
+      setText(wc, t('{current} / {target}', { current: fmtNum(n), target: fmtNum(goal.target) }) + (goal.partial ? ' · ' + t('Partial target') : ''));
     } else {
       setText(wc, cur && chapterKind(cur) !== 'chapter'
         ? (byChars() ? t('{name}: {n} characters', { name: chapterName(cur), n }) : t('{name}: {n} words', { name: chapterName(cur), n }))
@@ -1313,6 +1330,7 @@ async function restoreSnapshot(chId) {
       if ((meta.chapterTitles || {})[c] !== undefined) book.chapterTitles[c] = meta.chapterTitles[c]; else delete book.chapterTitles[c];
       if ((meta.chapterKinds || {})[c] !== undefined) book.chapterKinds[c] = meta.chapterKinds[c]; else delete book.chapterKinds[c];
       if ((meta.chapterGoals || {})[c] !== undefined) (book.chapterGoals = book.chapterGoals || {})[c] = meta.chapterGoals[c]; else if (book.chapterGoals) delete book.chapterGoals[c];
+      if ((meta.sectionGoals || {})[c] !== undefined) (book.sectionGoals = book.sectionGoals || {})[c] = meta.sectionGoals[c]; else if (book.sectionGoals) delete book.sectionGoals[c];
     }
   }
   wordCache = {};
@@ -1325,6 +1343,7 @@ async function restoreSnapshot(chId) {
     if (!book || book.id !== bookId) return;
     delete chapterHTML[c];
     if (book.chapterGoals) delete book.chapterGoals[c];
+    if (book.sectionGoals) delete book.sectionGoals[c];
     if (await removeChapterFile(bookId, c)) kept = true;
   }
   if (!book || book.id !== bookId) return;
@@ -1575,7 +1594,7 @@ async function refreshFromDisk() {
           book = { ...meta, chapterOrder: order, lastPosition: book.lastPosition, dailyCounts: book.dailyCounts };
           // a chapter kept keeps its name, its kind and its notes
           for (const chId of kept) {
-            for (const key of ['chapterTitles', 'chapterKinds', 'chapterNotes', 'chapterGoals', 'sectionNotes', 'sceneNotes']) {
+            for (const key of ['chapterTitles', 'chapterKinds', 'chapterNotes', 'chapterGoals', 'sectionGoals', 'sectionNotes', 'sceneNotes']) {
               if (!was[key] || was[key][chId] === undefined) continue;
               book[key] = { ...(book[key] || {}), [chId]: was[key][chId] };
             }

@@ -59,7 +59,7 @@ function renderNav() {
     const goalState = story ? chapterGoalState(chId, words) : null;
     const goalText = goal
       ? (goal.target
-        ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+        ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) }) + (goal.partial ? ' · ' + t('Partial target') : '')
         : fmtNum(words))
       : '';
     const flagged = !!document.querySelector(`.chapter[data-id="${chId}"] .ph-mark`);

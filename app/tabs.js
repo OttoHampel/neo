@@ -487,22 +487,29 @@ function renderOutline(focusTarget) {
     if (!STORY_KINDS.includes(kind)) return;
     wrap.appendChild(outlineLine('chapter', chId, null, i, chapterMark(chId),
       book.chapterNotes[chId] || ''));
-    (book.sectionNotes[chId] || []).forEach((sec, j) => {
+    const sections = (book.sectionNotes[chId] || []).slice();
+    const onPage = new Set(sections.map((sec) => sec.id));
+    (sections).forEach((sec, j) => {
       wrap.appendChild(outlineLine('section', chId, sec.id, j, secLetter(j), sec.text));
     });
+    if (typeof chapterSegments === 'function') {
+      let bareIndex = sections.length;
+      chapterSegments(chId).forEach((seg) => {
+        if (!seg.id || onPage.has(seg.id)) return;
+        wrap.appendChild(outlineLine('section', chId, seg.id, bareIndex++, secLetter(bareIndex - 1), ''));
+      });
+    }
   });
 
   const totals = chapterGoalTotals();
   if (totals.target > 0) {
     const total = document.createElement('div');
     total.className = 'ol-goal-total';
-    const label = document.createElement('span');
-    label.className = 'ol-total-label';
-    label.textContent = t('Total');
     const value = document.createElement('span');
     value.className = 'ol-count ol-total-value';
-    value.textContent = t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) });
-    total.append(label, value);
+    value.textContent = t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) })
+      + (totals.partial ? ' · ' + t('Partial target') : '');
+    total.appendChild(value);
     wrap.appendChild(total);
   }
 
@@ -573,6 +580,17 @@ function outlineLine(kind, chId, secId, index, label, text) {
     count.className = 'ol-count';
     const words = chapterWords(chId);
     const goal = chapterGoalState(chId, words);
+    count.textContent = goal && goal.target
+      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) }) + (goal.partial ? ' · ' + t('Partial target') : '')
+      : fmtNum(words);
+  } else if (kind === 'section') {
+    count = document.createElement('span');
+    count.className = 'ol-count ol-section-count';
+    const seg = typeof chapterSegments === 'function'
+      ? chapterSegments(chId).find((item) => item.id === secId)
+      : null;
+    const words = seg ? seg.words : 0;
+    const goal = sectionGoalState(chId, secId, words);
     count.textContent = goal && goal.target
       ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
@@ -759,6 +777,10 @@ function outlineLine(kind, chId, secId, index, label, text) {
         const list = book.sectionNotes[chId] || [];
         const focus = focusAfterSectionRemoved(list, index, chId);
         book.sectionNotes[chId] = list.filter((s) => s.id !== secId);
+        if (book.sectionGoals && book.sectionGoals[chId]) {
+          delete book.sectionGoals[chId][secId];
+          if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+        }
         scheduleMetaSave();
         syncGhosts(chId);
         renderOutline(focus);
@@ -777,13 +799,30 @@ function outlineLine(kind, chId, secId, index, label, text) {
     if (kind === 'chapter') {
       await chapterMenu(chId, e.clientX, e.clientY, line);
     } else {
-      const choice = await optionModal(t('Delete this section?'), null,
-        [{ label: t('Delete section'), desc: t('Removes the outline line and its gray ghost from the manuscript. Written prose is never touched.'), danger: true, value: 'delete' }]);
-      if (choice === 'delete') {
+      const goal = sectionGoalOf(chId, secId);
+      const choice = await popMenu(e.clientX, e.clientY, [
+        { label: goal && goal.target ? t('Change Section Goal…') : t('Set Section Goal…'), value: 'goal' },
+        ...(goal ? [{ label: t('Remove Section Goal'), value: 'remove', danger: true }] : []),
+        '-',
+        { label: t('Delete section'), desc: t('Removes the outline line and its gray ghost from the manuscript. Written prose is never touched.'), danger: true, value: 'delete' }
+      ], { title: t('Section'), from: line });
+      if (choice === 'goal') {
+        const raw = await askInput(t('Section Goal'), byChars() ? t('Target character count') : t('Target word count'), goal && goal.target ? String(goal.target) : '');
+        if (raw !== null) {
+          if (raw.trim() && chapterGoalTarget(raw) === null) toast(byChars() ? t('Enter a target character count greater than zero.') : t('Enter a target word count greater than zero.'));
+          else await setSectionGoalTarget(chId, secId, raw);
+        }
+      } else if (choice === 'remove') {
+        await setSectionGoalTarget(chId, secId, '');
+      } else if (choice === 'delete') {
         snapshotStructure('outline section removed', { outlineFocus: here() });
         const list = book.sectionNotes[chId] || [];
         const focus = focusAfterSectionRemoved(list, index, chId);
         book.sectionNotes[chId] = list.filter((s) => s.id !== secId);
+        if (book.sectionGoals && book.sectionGoals[chId]) {
+          delete book.sectionGoals[chId][secId];
+          if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+        }
         scheduleMetaSave();
         syncGhosts(chId);
         renderOutline(focus);

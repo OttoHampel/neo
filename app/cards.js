@@ -558,7 +558,7 @@ function chapterCard(chId, opening, solo) {
         current: fmtNum(n),
         target: fmtNum(goal.target),
         unit: byChars() ? t('characters') : t('words')
-      })
+      }) + (goal.partial ? ' · ' + t('Partial target') : '')
       : '';
     foot.textContent = progress;
     foot.hidden = !foot.textContent;
@@ -587,7 +587,10 @@ function sectionCard(chId, seg, segIdx, letterIdx) {
   text.className = 'ob-text';
   const foot = document.createElement('div');
   foot.className = 'ob-foot';
-  foot.textContent = seg.words ? cardWords(seg.words) : t('not written yet');
+  const goal = seg.id ? sectionGoalState(chId, seg.id, seg.words) : null;
+  foot.textContent = goal && goal.target
+    ? t('{current} / {target}', { current: fmtNum(seg.words), target: fmtNum(goal.target) })
+    : (seg.words ? cardWords(seg.words) : t('not written yet'));
   card.append(head, text, foot);
   card.classList.toggle('unwritten', !seg.words);
   cell.dataset.written = seg.words ? '1' : '';
@@ -1158,12 +1161,23 @@ async function cardMenu(cell, x, y) {
     { label: t('Make it a chapter'), value: 'chapter', disabled: !!cell.dataset.virtual },
     { label: t('Move to loose cards'), value: 'loose', disabled: !written && !linked },
     '-',
+    { label: sectionGoalOf(chId, cell.dataset.sec) && sectionGoalOf(chId, cell.dataset.sec).target ? t('Change Section Goal…') : t('Set Section Goal…'), value: 'goal', disabled: !linked },
+    ...(sectionGoalOf(chId, cell.dataset.sec) ? [{ label: t('Remove Section Goal'), value: 'removeGoal', danger: true }] : []),
+    '-',
     { label: t('Delete the note'), value: 'delete', disabled: !linked },
     { label: t('Delete section'), value: 'deleteSection', danger: true, disabled: !!cell.dataset.virtual || (!written && !linked) }
   ], { from: cell });
   if (choice === 'go') goToCard(cell);
   else if (choice === 'chapter') sectionToChapter(chId, Number(cell.dataset.seg));
   else if (choice === 'loose') sectionToLoose(chId, Number(cell.dataset.seg), cell.dataset.virtual ? cell.dataset.sec : null);
+  else if (choice === 'goal') {
+    const goal = sectionGoalOf(chId, cell.dataset.sec);
+    const raw = await askInput(t('Section Goal'), byChars() ? t('Target character count') : t('Target word count'), goal && goal.target ? String(goal.target) : '');
+    if (raw !== null) {
+      if (raw.trim() && chapterGoalTarget(raw) === null) toast(byChars() ? t('Enter a target character count greater than zero.') : t('Enter a target word count greater than zero.'));
+      else await setSectionGoalTarget(chId, cell.dataset.sec, raw);
+    }
+  } else if (choice === 'removeGoal') await setSectionGoalTarget(chId, cell.dataset.sec, '');
   else if (choice === 'delete') {
     deleteSectionNote(chId, cell.dataset.sec);
     if (written) toast(t('The note is gone; the writing stays on the page'));
@@ -1200,6 +1214,10 @@ async function deleteSectionToDarlings(chId, segIdx, quiet = false) {
     renderDarlings();
   }
   liftSegment(body, seg);
+  if (seg.id && book.sectionGoals && book.sectionGoals[chId]) {
+    delete book.sectionGoals[chId][seg.id];
+    if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+  }
   if (seg.id) book.sectionNotes[chId] = (book.sectionNotes[chId] || []).filter((s) => s.id !== seg.id);
   orderSectionNotes(chId);
   syncChapter(body, chId);
@@ -1283,6 +1301,15 @@ function moveSection(fromCh, segIdx, to) {
     const note = from.find((s) => s.id === seg.id);
     book.sectionNotes[fromCh] = from.filter((s) => s.id !== seg.id);
     if (note) (book.sectionNotes[to.ch] = book.sectionNotes[to.ch] || []).push(note);
+    if (fromCh !== to.ch && book.sectionGoals) {
+      const goal = book.sectionGoals[fromCh] && book.sectionGoals[fromCh][seg.id];
+      if (goal) {
+        book.sectionGoals[to.ch] = book.sectionGoals[to.ch] || {};
+        book.sectionGoals[to.ch][seg.id] = goal;
+        delete book.sectionGoals[fromCh][seg.id];
+        if (!Object.keys(book.sectionGoals[fromCh]).length) delete book.sectionGoals[fromCh];
+      }
+    }
   }
   orderSectionNotes(fromCh);
   if (fromCh !== to.ch) orderSectionNotes(to.ch);
@@ -1331,6 +1358,13 @@ function sectionToChapter(chId, segIdx) {
   const newId = newEntryId();
   book.chapterOrder.splice(book.chapterOrder.indexOf(chId) + 1, 0, newId);
   chapterHTML[newId] = html;
+  if (seg.id && book.sectionGoals && book.sectionGoals[chId] && book.sectionGoals[chId][seg.id]) {
+    const goal = book.sectionGoals[chId][seg.id];
+    book.chapterGoals = book.chapterGoals || {};
+    book.chapterGoals[newId] = { target: goal.target, done: !!goal.done };
+    delete book.sectionGoals[chId][seg.id];
+    if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+  }
   book.chapterNotes = book.chapterNotes || {};
   if (note && note.text) book.chapterNotes[newId] = note.text;
   for (const s of stickies) if (prose.some((p) => p.querySelector(`.ph-mark[data-sid="${s.id}"]`))) s.chapterId = newId;
@@ -1356,6 +1390,10 @@ function sectionToLoose(chId, segIdx, virtualSec) {
     if (!note) return;
     snapshotStructure('card to loose');
     book.sectionNotes[chId] = book.sectionNotes[chId].filter((s) => s.id !== virtualSec);
+    if (book.sectionGoals && book.sectionGoals[chId]) {
+      delete book.sectionGoals[chId][virtualSec];
+      if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+    }
     (book.looseCards = book.looseCards || []).push({ id: 'lc-' + Date.now().toString(36), text: note.text });
     scheduleMetaSave();
     renderLooseCards();
@@ -1369,6 +1407,10 @@ function sectionToLoose(chId, segIdx, virtualSec) {
   if (!note) return;
   snapshotStructure('card to loose');
   book.sectionNotes[chId] = book.sectionNotes[chId].filter((s) => s.id !== seg.id);
+  if (seg.id && book.sectionGoals && book.sectionGoals[chId]) {
+    delete book.sectionGoals[chId][seg.id];
+    if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+  }
   (book.looseCards = book.looseCards || []).push({ id: 'lc-' + Date.now().toString(36), text: note.text });
   scheduleMetaSave();
   syncGhosts(chId);
@@ -1386,6 +1428,7 @@ async function writtenSectionToLoose(chId, seg) {
   for (const p of seg.ps) if (!p.classList.contains('ghost')) holder.appendChild(p.cloneNode(true));
   for (const p of holder.querySelectorAll('[data-sec-id]')) p.removeAttribute('data-sec-id');
   const card = { id: 'lc-' + Date.now().toString(36), text: note ? note.text : '', html: captureBody(holder), words: seg.words };
+  if (seg.id && book.sectionGoals && book.sectionGoals[chId] && book.sectionGoals[chId][seg.id]) card.sectionGoal = JSON.parse(JSON.stringify(book.sectionGoals[chId][seg.id]));
   (book.looseCards = book.looseCards || []).push(card);
   // the card that holds the words is on disk before the chapter loses them
   let stamp = null;
@@ -1398,6 +1441,10 @@ async function writtenSectionToLoose(chId, seg) {
   book.modified = stamp;
   liftSegment(body, seg);
   if (seg.id) book.sectionNotes[chId] = book.sectionNotes[chId].filter((s) => s.id !== seg.id);
+  if (seg.id && book.sectionGoals && book.sectionGoals[chId]) {
+    delete book.sectionGoals[chId][seg.id];
+    if (!Object.keys(book.sectionGoals[chId]).length) delete book.sectionGoals[chId];
+  }
   orderSectionNotes(chId);
   syncChapter(body, chId);
   clearTimeout(saveTimers[chId]);
@@ -1426,6 +1473,11 @@ function looseToSection(looseId, to) {
       if (sec.text) {
         ps[0].dataset.secId = sec.id;
         (book.sectionNotes[to.ch] = book.sectionNotes[to.ch] || []).push(sec);
+      }
+      if (card.sectionGoal) {
+        book.sectionGoals = book.sectionGoals || {};
+        book.sectionGoals[to.ch] = book.sectionGoals[to.ch] || {};
+        book.sectionGoals[to.ch][sec.id] = JSON.parse(JSON.stringify(card.sectionGoal));
       }
       setSegmentDown(body, ps, null, target);
     }
@@ -1484,14 +1536,23 @@ async function joinChapter(chId, intoCh) {
   }
   notes.push(sec);
   for (const n of book.sectionNotes[chId] || []) notes.push(n);
+  const hadSourceSectionGoals = !!(book.sectionGoals && book.sectionGoals[chId] &&
+    Object.values(book.sectionGoals[chId]).some((goal) => goal && Number(goal.target) > 0));
   delete book.sectionNotes[chId];
   if (!hasLines && sec.text) placeGhost(into, sec, null);
   orderSectionNotes(intoCh);
   syncChapter(into, intoCh);
   // the words are safe in the other chapter before this one's file goes
   try { await persistChapter(intoCh); } catch (err) { window.neo.logError('join: ' + (err && err.message || err)); return null; }
+  if (book.sectionGoals && book.sectionGoals[chId]) {
+    book.sectionGoals[intoCh] = book.sectionGoals[intoCh] || {};
+    for (const [secId, goal] of Object.entries(book.sectionGoals[chId])) {
+      if (!book.sectionGoals[intoCh][secId]) book.sectionGoals[intoCh][secId] = goal;
+    }
+    delete book.sectionGoals[chId];
+  }
   if (book.chapterGoals) {
-    if (!book.chapterGoals[intoCh] && book.chapterGoals[chId]) book.chapterGoals[intoCh] = book.chapterGoals[chId];
+    if (!hadSourceSectionGoals && !book.chapterGoals[intoCh] && book.chapterGoals[chId]) book.chapterGoals[intoCh] = book.chapterGoals[chId];
     delete book.chapterGoals[chId];
   }
   if (book.chapterTitles) delete book.chapterTitles[chId];
@@ -2304,6 +2365,7 @@ async function chapterToLoose(chId) {
     text: (book.chapterNotes || {})[chId] || '',
     html: chapterHTML[chId] || '',
     notes: JSON.parse(JSON.stringify((book.sectionNotes || {})[chId] || [])),
+    sectionGoals: JSON.parse(JSON.stringify((book.sectionGoals || {})[chId] || {})),
     goal: chapterGoalOf(chId) ? JSON.parse(JSON.stringify(chapterGoalOf(chId))) : null,
     words: chapterWords(chId)
   };
@@ -2329,6 +2391,7 @@ function looseToChapter(looseId, index) {
   if (card.title) (book.chapterTitles = book.chapterTitles || {})[chId] = card.title;
   if (card.text) (book.chapterNotes = book.chapterNotes || {})[chId] = card.text;
   if (card.notes && card.notes.length) (book.sectionNotes = book.sectionNotes || {})[chId] = card.notes;
+  if (card.sectionGoals) (book.sectionGoals = book.sectionGoals || {})[chId] = JSON.parse(JSON.stringify(card.sectionGoals));
   if (card.goal) (book.chapterGoals = book.chapterGoals || {})[chId] = JSON.parse(JSON.stringify(card.goal));
   if (card.kind) setChapterKind(chId, card.kind);
   book.looseCards = book.looseCards.filter((c) => c.id !== looseId);
