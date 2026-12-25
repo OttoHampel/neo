@@ -24,7 +24,10 @@ function syncChapterGoalStatus() {
   if (changed) {
     scheduleMetaSave();
     renderNav();
-    if (currentTab === 'outline' && boardShowing()) renderBoardLater();
+    if (currentTab === 'outline') {
+      if (boardShowing()) renderBoardLater();
+      else renderOutline();
+    }
   }
 }
 

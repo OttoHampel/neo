@@ -52,6 +52,21 @@ const goalTextColor = () => js(`(() => {
   const count = document.querySelector('.nav-item[data-id="' + id + '"] .n-words');
   return count ? getComputedStyle(count).color : '';
 })()`);
+const outlineCount = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
+  return count ? count.textContent : '';
+})()`);
+const outlineGoalIcon = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const icon = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-goal-done');
+  return icon ? icon.textContent : '';
+})()`);
+const outlineCountColor = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const count = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-count');
+  return count ? getComputedStyle(count).color : '';
+})()`);
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -150,6 +165,60 @@ test('removing a goal restores the plain count and Undo brings it back', async (
   await js(`(async () => { await structuralUndo(); })()`);
   await tick(300);
   assert.equal(await goalRow(), '1');
+});
+
+test('the Outline list shows plain counts, progress, and a separate done icon', async () => {
+  await js(`library.outlineView = 'list';`);
+  await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
+  await tick(300);
+
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await removeChapterGoal(id);
+  })()`);
+  await tick(300);
+  assert.equal(await outlineCount(), '1');
+  assert.equal(await outlineGoalIcon(), '');
+
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await setChapterGoalTarget(id, '2');
+  })()`);
+  await tick(300);
+  assert.equal(await outlineCount(), '1 / 2');
+  assert.equal(await outlineGoalIcon(), '');
+
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    const body = document.querySelector('.chapter[data-id="' + id + '"] .chapter-body');
+    body.innerHTML = '<p>One two</p>';
+    syncChapter(body, id);
+  })()`);
+  await tick(300);
+  assert.equal(await outlineCount(), '2 / 2');
+  assert.equal(await outlineGoalIcon(), '✓');
+  const color = await outlineCountColor();
+
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    const body = document.querySelector('.chapter[data-id="' + id + '"] .chapter-body');
+    body.innerHTML = '<p>One</p>';
+    syncChapter(body, id);
+  })()`);
+  await tick(300);
+  assert.equal(await outlineCount(), '1 / 2');
+  assert.equal(await outlineGoalIcon(), '');
+  assert.equal(await outlineCountColor(), color);
+
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await removeChapterGoal(id);
+    await toggleChapterGoalDone(id);
+  })()`);
+  await tick(300);
+  assert.equal(await outlineCount(), '1');
+  assert.equal(await outlineGoalIcon(), '✓');
+  assert.equal(await outlineCountColor(), color);
 });
 
 async function main() {

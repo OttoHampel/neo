@@ -312,6 +312,7 @@ async function setChapterGoalTarget(chId, raw) {
   }
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && !boardShowing()) renderOutline();
   if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();
@@ -326,6 +327,7 @@ async function toggleChapterGoalDone(chId) {
   book.chapterGoals[chId] = { ...(goal.target ? { target: goal.target } : {}), done: !goal.done };
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && !boardShowing()) renderOutline();
   if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();
@@ -337,6 +339,7 @@ async function removeChapterGoal(chId) {
   if (book.chapterGoals) delete book.chapterGoals[chId];
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && !boardShowing()) renderOutline();
   if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();

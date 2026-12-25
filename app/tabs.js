@@ -553,6 +553,24 @@ function outlineLine(kind, chId, secId, index, label, text) {
   txt.contentEditable = 'true';
   txt.spellcheck = false;
   txt.textContent = text;
+  let count = null;
+  let done = null;
+  if (kind === 'chapter') {
+    count = document.createElement('span');
+    count.className = 'ol-count';
+    const words = chapterWords(chId);
+    const goal = chapterGoalState(chId, words);
+    count.textContent = goal && goal.target
+      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+      : fmtNum(words);
+    if (goal && goal.done) {
+      done = document.createElement('span');
+      done.className = 'ol-goal-done';
+      done.textContent = '✓';
+      done.title = t('Done');
+      done.setAttribute('aria-label', t('Done'));
+    }
+  }
 
   const save = () => {
     const val = txt.textContent.trim();
@@ -769,6 +787,8 @@ function outlineLine(kind, chId, secId, index, label, text) {
 
   line.appendChild(num);
   line.appendChild(txt);
+  if (count) line.appendChild(count);
+  if (done) line.appendChild(done);
   return line;
 }
 
