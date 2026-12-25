@@ -522,11 +522,16 @@ function chapterCard(chId, opening, solo) {
         unit: byChars() ? t('characters') : t('words')
       })
       : '';
-    foot.textContent = progress
-      ? (goal.done ? progress + ' · ✓ ' + t('Done') : progress)
-      : (goal.done ? '✓ ' + t('Done') : '');
+    foot.textContent = progress;
+    if (goal.done) {
+      const done = document.createElement('span');
+      done.className = 'ob-goal-done';
+      done.textContent = '✓';
+      done.title = t('Done');
+      done.setAttribute('aria-label', t('Done'));
+      foot.appendChild(done);
+    }
     foot.hidden = !foot.textContent;
-    foot.classList.toggle('goal-met', !!goal.done);
     card.appendChild(foot);
   }
   cell.dataset.excerpt = opening && opening.first ? quoted(opening.first) : '';

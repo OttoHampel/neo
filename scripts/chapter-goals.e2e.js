@@ -42,6 +42,16 @@ const cardGoal = () => js(`(() => {
   }
   return '';
 })()`);
+const goalIcon = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const icon = document.querySelector('.nav-item[data-id="' + id + '"] .n-goal-done');
+  return icon ? icon.textContent : '';
+})()`);
+const goalTextColor = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  const count = document.querySelector('.nav-item[data-id="' + id + '"] .n-words');
+  return count ? getComputedStyle(count).color : '';
+})()`);
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -65,10 +75,11 @@ test('a target is reached automatically and card progress is visible', async () 
     await setChapterGoalTarget(id, '2');
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2 / 2 ✓');
+  assert.equal(await goalRow(), '2 / 2');
+  assert.equal(await goalIcon(), '✓');
   await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
   await tick(300);
-  assert.match(await cardGoal(), /^2 \/ 2 words · ✓ Done$|^2 \/ 2 characters · ✓ Done$/);
+  assert.match(await cardGoal(), /^2 \/ 2 words✓$|^2 \/ 2 characters✓$/);
 });
 
 test('deleting words below the target makes the chapter unfinished', async () => {
@@ -80,6 +91,7 @@ test('deleting words below the target makes the chapter unfinished', async () =>
   })()`);
   await tick(300);
   assert.equal(await goalRow(), '1 / 2');
+  assert.equal(await goalIcon(), '');
   assert.doesNotMatch(await cardGoal(), /Done/);
 });
 
@@ -90,8 +102,21 @@ test('a chapter without a target can be marked done manually', async () => {
     await toggleChapterGoalDone(id);
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '✓ 1');
-  assert.match(await cardGoal(), /^✓ Done$/);
+  assert.equal(await goalRow(), '1');
+  assert.equal(await goalIcon(), '✓');
+  assert.match(await cardGoal(), /^✓$/);
+});
+
+test('the done icon does not replace or recolor the count', async () => {
+  const before = await goalTextColor();
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await toggleChapterGoalDone(id);
+  })()`);
+  await tick(300);
+  assert.equal(await goalRow(), '1');
+  assert.equal(await goalIcon(), '');
+  assert.equal(await goalTextColor(), before);
 });
 
 test('the done status can be toggled without losing the target', async () => {

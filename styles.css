@@ -1211,7 +1211,7 @@ body.light .ob-card { box-shadow: 0 0 0 1px #d9d3c4, 0 3px 8px rgba(60,50,30,0.1
 .ob-card.unwritten .ob-text:not(.empty) { color: #807a6c; font-style: italic; }
 .ob-foot { font-size: 0.82em; color: var(--card-soft); }
 .ob-chapter-goal { margin-top: 5px; font-size: 0.82em; color: var(--card-soft); white-space: nowrap; }
-.ob-chapter-goal.goal-met { color: var(--accent); }
+.ob-goal-done { margin-left: 6px; color: var(--accent); }
 
 /* a script's board: each scene its own card, no chapters to gather them */
 #outline-board.script-board { row-gap: calc(16px * var(--cz)); }
@@ -1401,7 +1401,7 @@ body.focus-mode .walk-note { opacity: 0.6; }
 }
 .nav-item:hover .n-row, .nav-item.current .n-row { color: #eee; }
 .nav-item .n-words { font-size: 11px; color: #5d5d5d; }
-.nav-item .n-words.goal-met { color: var(--accent); }
+.nav-item .n-goal-done { margin-left: 6px; font-size: 11px; line-height: 1; color: var(--accent); }
 .nav-item .n-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;
 }
