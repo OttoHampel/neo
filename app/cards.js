@@ -19,13 +19,7 @@ const outlineCardsOn = () => !!book && (isScript() || (featureOn('cards') && (li
 const chapterBodyEl = (chId) => document.querySelector(`.chapter[data-id="${chId}"] .chapter-body`);
 const newSectionId = () => 'sec-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-// A chapter cut at its *** lines. Each piece: its *** (none for the first),
-// its paragraphs, the outline note it belongs to (if any), and what's on it.
-// A paragraph split from a written ghost carries the ghost's id along, so
-// only the first piece to hold an id is that note's.
-function chapterSegments(chId) {
-  const body = chapterBodyEl(chId);
-  if (!body) return [];
+function rawChapterSegments(body) {
   const segs = [];
   let cur = { brk: null, ps: [] };
   for (const el of body.children) {
@@ -33,11 +27,55 @@ function chapterSegments(chId) {
     else cur.ps.push(el);
   }
   segs.push(cur);
+  return segs;
+}
+
+// Every real section gets an id, even when it has no outline note. Existing
+// data-sec-id and data-sec-brk values remain the owners; only nameless pieces
+// receive a new id. The id lives on the paragraph or break as screen data,
+// not in a second section structure.
+function ensureChapterSectionIds(body, chId) {
+  if (!body || !body.matches || !body.matches('.chapter-body') || body.closest('#snap-view')) return;
+  const list = (book && book.sectionNotes && book.sectionNotes[chId]) || [];
+  const known = new Map(list.map((sec) => [sec.id, sec]));
+  const segs = rawChapterSegments(body);
+  for (const seg of segs) {
+    let id = seg.brk && seg.brk.dataset ? seg.brk.dataset.secId || seg.brk.dataset.secBrk : null;
+    if (!id) {
+      for (const p of seg.ps) {
+        if (p.dataset && p.dataset.secId) { id = p.dataset.secId; break; }
+      }
+    }
+    if (!id) {
+      for (const p of seg.ps) {
+        if (p.dataset && known.has(p.dataset.secId)) { id = p.dataset.secId; break; }
+      }
+    }
+    if (!id) id = newSectionId();
+    if (seg.brk) seg.brk.dataset.secId = id;
+    const owner = seg.ps.find((p) => p.tagName === 'P') || seg.ps[0];
+    if (owner) owner.dataset.secId = id;
+  }
+}
+
+// A chapter cut at its *** lines. Each piece: its *** (none for the first),
+// its paragraphs, the outline note it belongs to (if any), and what's on it.
+// A paragraph split from a written ghost carries the ghost's id along, so
+// only the first piece to hold an id is that note's.
+function chapterSegments(chId) {
+  const body = chapterBodyEl(chId);
+  if (!body) return [];
+  ensureChapterSectionIds(body, chId);
+  const segs = rawChapterSegments(body);
   const notes = new Set(((book.sectionNotes || {})[chId] || []).map((s) => s.id));
   const claimed = new Set();
   for (const seg of segs) {
-    const tagged = seg.ps.find((p) => p.dataset && notes.has(p.dataset.secId) && !claimed.has(p.dataset.secId));
-    seg.id = tagged ? tagged.dataset.secId : null;
+    let id = seg.brk && seg.brk.dataset ? seg.brk.dataset.secId : null;
+    if (!id) {
+      const tagged = seg.ps.find((p) => p.dataset && p.dataset.secId && !claimed.has(p.dataset.secId));
+      id = tagged ? tagged.dataset.secId : null;
+    }
+    seg.id = id;
     if (seg.id) claimed.add(seg.id);
     const prose = seg.ps.filter((p) => !p.classList.contains('ghost'));
     seg.words = countWords(prose.map((p) => p.textContent).join('\n'));

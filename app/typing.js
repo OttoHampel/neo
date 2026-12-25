@@ -1008,6 +1008,7 @@ function handleEnter(e, body, chId) {
   if (e.key !== 'Enter' || e.shiftKey) return false;
   const sel = window.getSelection();
   if (!sel.rangeCount || !sel.isCollapsed) return false;
+  if (typeof ensureChapterSectionIds === 'function') ensureChapterSectionIds(body, chId);
   let el = sel.anchorNode;
   if (el.nodeType === Node.TEXT_NODE) el = el.parentElement;
   const block = el && el.closest ? el.closest('p') : null;
@@ -1090,10 +1091,16 @@ function handleEnter(e, body, chId) {
         prev.removeAttribute('style');
         prev.className = 'scene-break';
         prev.textContent = '***';
+        const nextSectionId = newSectionId();
+        prev.dataset.secId = nextSectionId;
+        block.dataset.secId = nextSectionId;
       } else {
         const brk = document.createElement('p');
         brk.className = 'scene-break';
         brk.textContent = '***';
+        const nextSectionId = newSectionId();
+        brk.dataset.secId = nextSectionId;
+        block.dataset.secId = nextSectionId;
         block.before(brk);
       }
       const keep = document.createRange();
@@ -1147,6 +1154,9 @@ function handleEnter(e, body, chId) {
     const np = document.createElement('p');
     if (align) np.style.textAlign = align;
     np.innerHTML = '<br>';
+    const nextSectionId = newSectionId();
+    block.dataset.secId = nextSectionId;
+    np.dataset.secId = nextSectionId;
     block.after(np);
     const range = document.createRange();
     range.setStart(np, 0);

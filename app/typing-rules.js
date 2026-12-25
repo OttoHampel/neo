@@ -318,6 +318,7 @@ document.addEventListener('selectionchange', () => {
 
 function syncChapter(body, chId) {
   markDialogueOpening(body);
+  if (typeof ensureChapterSectionIds === 'function') ensureChapterSectionIds(body, chId);
   const own = typedNow[chId] === chapterHTML[chId];
   chapterHTML[chId] = captureBody(body);
   if (own) typedNow[chId] = chapterHTML[chId]; // the page's own change, not another device's

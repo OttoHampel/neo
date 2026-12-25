@@ -207,6 +207,7 @@ function renderChapters() {
     // a script's lines are set as they print (styles.css, SCREENPLAYS)
     if (isScript()) body.classList.add('script-body', $('#paper').classList.contains('narrow') ? 'sp-narrow' : 'sp-geom', 'no-cap');
     body.innerHTML = chapterHTML[chId] || '<p><br></p>';
+    ensureChapterSectionIds(body, chId);
     // a script saved with its last line element deleted comes back from disk
     // as bare text with no lines at all — Return and Tab do nothing on it and
     // every restart keeps it that way. Wrap the stray text into one line
