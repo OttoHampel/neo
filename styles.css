@@ -1399,6 +1399,7 @@ body.focus-mode .walk-note { opacity: 0.6; }
 }
 .nav-item:hover .n-row, .nav-item.current .n-row { color: #eee; }
 .nav-item .n-words { font-size: 11px; color: #5d5d5d; }
+.nav-item .n-words.goal-met { color: var(--accent); }
 .nav-item .n-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;
 }

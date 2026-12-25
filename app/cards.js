@@ -1437,6 +1437,10 @@ async function joinChapter(chId, intoCh) {
   syncChapter(into, intoCh);
   // the words are safe in the other chapter before this one's file goes
   try { await persistChapter(intoCh); } catch (err) { window.neo.logError('join: ' + (err && err.message || err)); return null; }
+  if (book.chapterGoals) {
+    if (!book.chapterGoals[intoCh] && book.chapterGoals[chId]) book.chapterGoals[intoCh] = book.chapterGoals[chId];
+    delete book.chapterGoals[chId];
+  }
   if (book.chapterTitles) delete book.chapterTitles[chId];
   await foldNotesPage(chId, intoCh);
   await deleteChapterQuiet(chId);
@@ -2247,6 +2251,7 @@ async function chapterToLoose(chId) {
     text: (book.chapterNotes || {})[chId] || '',
     html: chapterHTML[chId] || '',
     notes: JSON.parse(JSON.stringify((book.sectionNotes || {})[chId] || [])),
+    goal: chapterGoalOf(chId) ? JSON.parse(JSON.stringify(chapterGoalOf(chId))) : null,
     words: chapterWords(chId)
   };
   if (kind !== 'chapter') card.kind = kind;
@@ -2271,6 +2276,7 @@ function looseToChapter(looseId, index) {
   if (card.title) (book.chapterTitles = book.chapterTitles || {})[chId] = card.title;
   if (card.text) (book.chapterNotes = book.chapterNotes || {})[chId] = card.text;
   if (card.notes && card.notes.length) (book.sectionNotes = book.sectionNotes || {})[chId] = card.notes;
+  if (card.goal) (book.chapterGoals = book.chapterGoals || {})[chId] = JSON.parse(JSON.stringify(card.goal));
   if (card.kind) setChapterKind(chId, card.kind);
   book.looseCards = book.looseCards.filter((c) => c.id !== looseId);
   // the chapter's file is written before book.json lets the card go

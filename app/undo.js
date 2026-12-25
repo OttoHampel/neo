@@ -235,6 +235,7 @@ function captureStructure(label, opts) {
     chapterHTML: { ...chapterHTML },
     chapterTitles: { ...(book.chapterTitles || {}) },
     chapterNotes: { ...(book.chapterNotes || {}) },
+    chapterGoals: JSON.parse(JSON.stringify(book.chapterGoals || {})),
     sectionNotes: JSON.parse(JSON.stringify(book.sectionNotes || {})),
     looseCards: JSON.parse(JSON.stringify(book.looseCards || [])),
     sceneNotes: { ...(book.sceneNotes || {}) },
@@ -261,8 +262,8 @@ async function structuralUndo(fromRedo) {
   if (!snap || !book) return;
   sealUndo(snap); // nothing typed since: the state now is the action's own
   if (snap.typed) { // only words: the book's order, titles and notes stay as they are
-    const { chapterOrder, chapterKinds, chapterTitles, chapterNotes, sectionNotes, looseCards, sceneNotes } = captureStructure();
-    Object.assign(snap, { chapterOrder, chapterKinds, chapterTitles, chapterNotes, sectionNotes, looseCards, sceneNotes });
+    const { chapterOrder, chapterKinds, chapterTitles, chapterNotes, chapterGoals, sectionNotes, looseCards, sceneNotes } = captureStructure();
+    Object.assign(snap, { chapterOrder, chapterKinds, chapterTitles, chapterNotes, chapterGoals, sectionNotes, looseCards, sceneNotes });
   }
   typedRun = [];
   typedPause = true;
@@ -311,6 +312,7 @@ async function structuralUndo(fromRedo) {
   }
   book.chapterTitles = snap.chapterTitles;
   book.chapterNotes = snap.chapterNotes;
+  book.chapterGoals = snap.chapterGoals || {};
   book.sectionNotes = snap.sectionNotes;
   book.looseCards = snap.looseCards || [];
   book.sceneNotes = snap.sceneNotes || {};

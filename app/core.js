@@ -74,6 +74,25 @@ function chapterKind(chId, meta = book) {
   }
   return 'chapter';
 }
+
+// An optional goal belongs to one chapter. Older books have no chapterGoals,
+// and an empty target with done: true is a checklist-only goal.
+function chapterGoalOf(chId) {
+  const goal = book && book.chapterGoals && book.chapterGoals[chId];
+  if (!goal || typeof goal !== 'object') return null;
+  const target = Number(goal.target);
+  return {
+    target: Number.isFinite(target) && target > 0 ? Math.floor(target) : 0,
+    done: !!goal.done
+  };
+}
+function chapterGoalTarget(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (!text) return 0;
+  if (!/^\d+$/.test(text)) return null;
+  const target = Number.parseInt(text, 10);
+  return Number.isFinite(target) && target > 0 ? target : null;
+}
 const isStory = (chId, meta = book) => STORY_KINDS.includes(chapterKind(chId, meta));
 // a prologue or an epilogue: story that stands outside the numbering
 function chapterRole(chId, meta = book) {

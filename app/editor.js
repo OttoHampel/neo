@@ -298,6 +298,45 @@ async function deleteChapterToDarlings(chId, quiet = false) {
   }
 }
 
+async function setChapterGoalTarget(chId, raw) {
+  const target = chapterGoalTarget(raw);
+  if (raw.trim() && target === null) return false;
+  const goal = chapterGoalOf(chId);
+  snapshotStructure('chapter goal');
+  book.chapterGoals = book.chapterGoals || {};
+  if (target) book.chapterGoals[chId] = { ...(goal || {}), target };
+  else if (goal && goal.done) book.chapterGoals[chId] = { done: true };
+  else delete book.chapterGoals[chId];
+  await saveMeta();
+  renderNav();
+  updateCounters();
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+async function toggleChapterGoalDone(chId) {
+  const goal = chapterGoalOf(chId) || { target: 0, done: false };
+  snapshotStructure('chapter done');
+  book.chapterGoals = book.chapterGoals || {};
+  book.chapterGoals[chId] = { ...(goal.target ? { target: goal.target } : {}), done: !goal.done };
+  await saveMeta();
+  renderNav();
+  updateCounters();
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+async function removeChapterGoal(chId) {
+  snapshotStructure('chapter goal removed');
+  if (book.chapterGoals) delete book.chapterGoals[chId];
+  await saveMeta();
+  renderNav();
+  updateCounters();
+  resetNativeUndo();
+  breakRun++;
+  return true;
+}
+
 // Right-click a chapter's box in the Chapters pane, its heading, or its
 // line in the outline: what it is (a chapter, a part, one of the pages a
 // book carries), or Delete. Resolves to the choice once it's made.
@@ -315,6 +354,15 @@ async function chapterMenu(chId, x = 0, y = 0, from = null) {
   // any piece of the story can leave on its own — to a beta reader, an
   // editor, a magazine — in any format the book can
   if (STORY_KINDS.includes(kind) && words > 0) items.push('-', { label: t('Export Chapter…'), value: 'export' });
+  if (STORY_KINDS.includes(kind)) {
+    items.push('-');
+    const goal = chapterGoalOf(chId);
+    items.push(
+      { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' },
+      { label: goal && goal.done ? t('Mark Chapter Not Done') : t('Mark Chapter Done'), value: 'chapterGoalDone', checked: !!(goal && goal.done) }
+    );
+    if (goal) items.push({ label: t('Remove Chapter Goal'), value: 'chapterGoalRemove', danger: true });
+  }
   // one switch for the whole book, where the parts are: count chapters
   // from 1 again after each part
   if (kind === 'part') {
@@ -323,6 +371,26 @@ async function chapterMenu(chId, x = 0, y = 0, from = null) {
   items.push('-', { label: t('Delete'), value: 'delete', danger: true });
   const choice = await popMenu(x, y, items, { title: chapterName(chId), from: from || document.querySelector(`.nav-item[data-id="${chId}"] .n-row`) });
   if (!choice || choice === kind) return null;
+  if (choice === 'chapterGoal') {
+    const goal = chapterGoalOf(chId);
+    const value = goal && goal.target ? String(goal.target) : '';
+    const raw = await askInput(t('Chapter Goal'), byChars() ? t('Target character count') : t('Target word count'), value);
+    if (raw === null) return null;
+    if (raw.trim() && chapterGoalTarget(raw) === null) {
+      toast(byChars() ? t('Enter a target character count greater than zero.') : t('Enter a target word count greater than zero.'));
+      return null;
+    }
+    await setChapterGoalTarget(chId, raw);
+    return choice;
+  }
+  if (choice === 'chapterGoalDone') {
+    await toggleChapterGoalDone(chId);
+    return choice;
+  }
+  if (choice === 'chapterGoalRemove') {
+    await removeChapterGoal(chId);
+    return choice;
+  }
   if (choice === 'export') {
     const formats = [
       ...(featureOn('exports') ? [{ label: t('Text (.txt)'), value: 'txt' }, { label: t('Markdown (.md)'), value: 'md' }, { label: t('HTML (.html)'), value: 'html' }] : []),

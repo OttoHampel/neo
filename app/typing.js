@@ -681,9 +681,14 @@ function chapterStartBackspace(e, body, chId) {
     book.sectionNotes[prevId] = [...(book.sectionNotes[prevId] || []), ...book.sectionNotes[chId]];
     delete book.sectionNotes[chId];
   }
+  if (book.chapterGoals) {
+    if (!(book.chapterGoals[prevId]) && book.chapterGoals[chId]) book.chapterGoals[prevId] = book.chapterGoals[chId];
+    delete book.chapterGoals[chId];
+  }
   if (book.chapterTitles) delete book.chapterTitles[chId];
   if (book.chapterNotes) delete book.chapterNotes[chId];
   if (book.chapterKinds) delete book.chapterKinds[chId];
+  if (book.chapterGoals) delete book.chapterGoals[chId];
   book.chapterOrder = book.chapterOrder.filter((c) => c !== chId);
   delete chapterHTML[chId];
   clearTimeout(saveTimers[chId]);

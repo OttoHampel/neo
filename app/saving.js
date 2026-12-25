@@ -1277,6 +1277,7 @@ async function restoreSnapshot(chId) {
       chapterHTML[c] = byId[c];
       if ((meta.chapterTitles || {})[c] !== undefined) book.chapterTitles[c] = meta.chapterTitles[c]; else delete book.chapterTitles[c];
       if ((meta.chapterKinds || {})[c] !== undefined) book.chapterKinds[c] = meta.chapterKinds[c]; else delete book.chapterKinds[c];
+      if ((meta.chapterGoals || {})[c] !== undefined) (book.chapterGoals = book.chapterGoals || {})[c] = meta.chapterGoals[c]; else if (book.chapterGoals) delete book.chapterGoals[c];
     }
   }
   wordCache = {};
@@ -1288,6 +1289,7 @@ async function restoreSnapshot(chId) {
   for (const c of gone) {
     if (!book || book.id !== bookId) return;
     delete chapterHTML[c];
+    if (book.chapterGoals) delete book.chapterGoals[c];
     if (await removeChapterFile(bookId, c)) kept = true;
   }
   if (!book || book.id !== bookId) return;
@@ -1538,7 +1540,7 @@ async function refreshFromDisk() {
           book = { ...meta, chapterOrder: order, lastPosition: book.lastPosition, dailyCounts: book.dailyCounts };
           // a chapter kept keeps its name, its kind and its notes
           for (const chId of kept) {
-            for (const key of ['chapterTitles', 'chapterKinds', 'chapterNotes', 'sectionNotes', 'sceneNotes']) {
+            for (const key of ['chapterTitles', 'chapterKinds', 'chapterNotes', 'chapterGoals', 'sectionNotes', 'sceneNotes']) {
               if (!was[key] || was[key][chId] === undefined) continue;
               book[key] = { ...(book[key] || {}), [chId]: was[key][chId] };
             }
