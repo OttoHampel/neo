@@ -304,11 +304,15 @@ async function setChapterGoalTarget(chId, raw) {
   const goal = chapterGoalOf(chId);
   snapshotStructure('chapter goal');
   book.chapterGoals = book.chapterGoals || {};
-  if (target) book.chapterGoals[chId] = { ...(goal || {}), target };
-  else if (goal && goal.done) book.chapterGoals[chId] = { done: true };
-  else delete book.chapterGoals[chId];
+  if (target) {
+    const current = chapterWords(chId);
+    book.chapterGoals[chId] = { target, done: current >= target };
+  } else {
+    delete book.chapterGoals[chId];
+  }
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();
   breakRun++;
@@ -316,11 +320,13 @@ async function setChapterGoalTarget(chId, raw) {
 }
 async function toggleChapterGoalDone(chId) {
   const goal = chapterGoalOf(chId) || { target: 0, done: false };
+  if (goal.target > 0) return false;
   snapshotStructure('chapter done');
   book.chapterGoals = book.chapterGoals || {};
   book.chapterGoals[chId] = { ...(goal.target ? { target: goal.target } : {}), done: !goal.done };
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();
   breakRun++;
@@ -331,6 +337,7 @@ async function removeChapterGoal(chId) {
   if (book.chapterGoals) delete book.chapterGoals[chId];
   await saveMeta();
   renderNav();
+  if (currentTab === 'outline' && boardShowing()) renderBoardLater();
   updateCounters();
   resetNativeUndo();
   breakRun++;
@@ -358,9 +365,11 @@ async function chapterMenu(chId, x = 0, y = 0, from = null) {
     items.push('-');
     const goal = chapterGoalOf(chId);
     items.push(
-      { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' },
-      { label: goal && goal.done ? t('Mark Chapter Not Done') : t('Mark Chapter Done'), value: 'chapterGoalDone', checked: !!(goal && goal.done) }
+      { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' }
     );
+    if (!goal || !goal.target) {
+      items.push({ label: goal && goal.done ? t('Mark Chapter Not Done') : t('Mark Chapter Done'), value: 'chapterGoalDone', checked: !!(goal && goal.done) });
+    }
     if (goal) items.push({ label: t('Remove Chapter Goal'), value: 'chapterGoalRemove', danger: true });
   }
   // one switch for the whole book, where the parts are: count chapters

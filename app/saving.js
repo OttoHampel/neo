@@ -9,6 +9,25 @@ function bookWordCount() {
   return book.chapterOrder.reduce((sum, chId) => sum + (isStory(chId) ? chapterWords(chId) : 0), 0);
 }
 
+function syncChapterGoalStatus() {
+  if (!book || !book.chapterGoals) return;
+  let changed = false;
+  for (const chId of book.chapterOrder) {
+    if (!isStory(chId)) continue;
+    const goal = chapterGoalOf(chId);
+    if (!goal || !goal.target) continue;
+    const reached = chapterWords(chId) >= goal.target;
+    if (goal.done === reached) continue;
+    book.chapterGoals[chId].done = reached;
+    changed = true;
+  }
+  if (changed) {
+    scheduleMetaSave();
+    renderNav();
+    if (currentTab === 'outline' && boardShowing()) renderBoardLater();
+  }
+}
+
 function updateCounters() {
   if (!book) return;
   // a script is one long chapter: its words are counted when the typing
@@ -22,6 +41,7 @@ function updateCounters() {
     return;
   }
   const total = bookWordCount();
+  syncChapterGoalStatus();
   const wc = $('#word-counter');
   if (isScript()) spCounters();
   else updateBookCounters(total, wc);

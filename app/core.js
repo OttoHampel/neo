@@ -86,6 +86,14 @@ function chapterGoalOf(chId) {
     done: !!goal.done
   };
 }
+function chapterGoalState(chId, current) {
+  const goal = chapterGoalOf(chId);
+  if (!goal) return null;
+  return {
+    target: goal.target,
+    done: goal.target > 0 ? current >= goal.target : goal.done
+  };
+}
 function chapterGoalTarget(raw) {
   const text = String(raw == null ? '' : raw).trim();
   if (!text) return 0;

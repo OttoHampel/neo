@@ -1210,6 +1210,8 @@ body.light .ob-card { box-shadow: 0 0 0 1px #d9d3c4, 0 3px 8px rgba(60,50,30,0.1
 .ob-text.empty { color: #9a9486; font-style: italic; }
 .ob-card.unwritten .ob-text:not(.empty) { color: #807a6c; font-style: italic; }
 .ob-foot { font-size: 0.82em; color: var(--card-soft); }
+.ob-chapter-goal { margin-top: 5px; font-size: 0.82em; color: var(--card-soft); white-space: nowrap; }
+.ob-chapter-goal.goal-met { color: var(--accent); }
 
 /* a script's board: each scene its own card, no chapters to gather them */
 #outline-board.script-board { row-gap: calc(16px * var(--cz)); }

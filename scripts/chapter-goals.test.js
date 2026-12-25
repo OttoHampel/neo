@@ -10,8 +10,8 @@ const start = app.indexOf('// An optional goal belongs to one chapter.');
 const end = app.indexOf('const isStory', start);
 const context = vm.createContext({ book: null });
 vm.runInContext(app.slice(start, end), context);
-vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget };', context);
-const { chapterGoalOf, chapterGoalTarget } = context.api;
+vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState };', context);
+const { chapterGoalOf, chapterGoalTarget, chapterGoalState } = context.api;
 
 test('old chapters without chapterGoals have no goal', () => {
   context.book = { chapterGoals: undefined };
@@ -40,4 +40,17 @@ test('a chapter can have a target, done status, or both', () => {
   const done = chapterGoalOf('ch-done');
   assert.equal(done.target, 0);
   assert.equal(done.done, true);
+});
+
+test('a target becomes done at its word count and unfinished below it', () => {
+  context.book = { chapterGoals: { 'ch-one': { target: 500, done: false } } };
+  assert.equal(chapterGoalState('ch-one', 499).done, false);
+  assert.equal(chapterGoalState('ch-one', 500).done, true);
+  assert.equal(chapterGoalState('ch-one', 650).done, true);
+});
+
+test('a chapter without a target keeps only its manual done status', () => {
+  context.book = { chapterGoals: { 'ch-one': { done: true } } };
+  assert.equal(chapterGoalState('ch-one', 0).target, 0);
+  assert.equal(chapterGoalState('ch-one', 0).done, true);
 });

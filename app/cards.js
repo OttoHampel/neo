@@ -511,6 +511,24 @@ function chapterCard(chId, opening, solo) {
   const text = document.createElement('div');
   text.className = 'ob-text';
   card.append(head, text);
+  const goal = chapterGoalState(chId, n);
+  if (goal) {
+    const foot = document.createElement('div');
+    foot.className = 'ob-chapter-goal';
+    const progress = goal.target
+      ? t('{current} / {target} {unit}', {
+        current: fmtNum(n),
+        target: fmtNum(goal.target),
+        unit: byChars() ? t('characters') : t('words')
+      })
+      : '';
+    foot.textContent = progress
+      ? (goal.done ? progress + ' · ✓ ' + t('Done') : progress)
+      : (goal.done ? '✓ ' + t('Done') : '');
+    foot.hidden = !foot.textContent;
+    foot.classList.toggle('goal-met', !!goal.done);
+    card.appendChild(foot);
+  }
   cell.dataset.excerpt = opening && opening.first ? quoted(opening.first) : '';
   fillCardText(cell, (book.chapterNotes || {})[chId] || '');
   cell.setAttribute('aria-label', (solo ? t('The story') : chapterName(chId)) + '. ' + text.textContent);

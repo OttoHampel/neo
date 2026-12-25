@@ -18,6 +18,7 @@
   "(optional — used on title pages if set)": "",
   "(regenerated automatically; edits here do nothing)": "",
   "(tap to dismiss)": "",
+  "{current} / {target} {unit}": "",
   "{current} / {target}{done}": "",
   "{file} wasn’t used: it isn’t in UTF-8.": "",
   "{file} wasn’t used. A .dic_delta joins a dictionary when it’s named like it: {name}.": "",

@@ -34,6 +34,14 @@ const goalRow = () => js(`(() => {
   const row = document.querySelector('.nav-item[data-id="' + id + '"] .n-words');
   return row ? row.textContent : '';
 })()`);
+const cardGoal = () => js(`(() => {
+  const id = book.chapterOrder.find((c) => isStory(c));
+  if (document.getElementById('editor-view').classList.contains('board-on')) {
+    const card = [...document.querySelectorAll('#outline-board .ob-cell[data-kind="chapter"]')].find((cell) => cell.dataset.ch === id);
+    return card ? (card.querySelector('.ob-chapter-goal')?.textContent || '') : '';
+  }
+  return '';
+})()`);
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -51,19 +59,54 @@ test('setting a target shows current words / target in the chapter pane', async 
   assert.equal(await goalRow(), '2 / 500');
 });
 
+test('a target is reached automatically and card progress is visible', async () => {
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await setChapterGoalTarget(id, '2');
+  })()`);
+  await tick(300);
+  assert.equal(await goalRow(), '2 / 2 ✓');
+  await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
+  await tick(300);
+  assert.match(await cardGoal(), /^2 \/ 2 words · ✓ Done$|^2 \/ 2 characters · ✓ Done$/);
+});
+
+test('deleting words below the target makes the chapter unfinished', async () => {
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    const body = document.querySelector('.chapter[data-id="' + id + '"] .chapter-body');
+    body.innerHTML = '<p>One</p>';
+    syncChapter(body, id);
+  })()`);
+  await tick(300);
+  assert.equal(await goalRow(), '1 / 2');
+  assert.doesNotMatch(await cardGoal(), /Done/);
+});
+
+test('a chapter without a target can be marked done manually', async () => {
+  await js(`(async () => {
+    const id = book.chapterOrder.find((c) => isStory(c));
+    await removeChapterGoal(id);
+    await toggleChapterGoalDone(id);
+  })()`);
+  await tick(300);
+  assert.equal(await goalRow(), '✓ 1');
+  assert.match(await cardGoal(), /^✓ Done$/);
+});
+
 test('the done status can be toggled without losing the target', async () => {
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
-    await toggleChapterGoalDone(id);
+    await setChapterGoalTarget(id, '500');
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2 / 500 ✓');
+  assert.equal(await goalRow(), '1 / 500');
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
     await toggleChapterGoalDone(id);
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2 / 500');
+  assert.equal(await goalRow(), '1 / 500');
 });
 
 test('removing a goal restores the plain count and Undo brings it back', async () => {
@@ -72,7 +115,7 @@ test('removing a goal restores the plain count and Undo brings it back', async (
     await removeChapterGoal(id);
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2');
+  assert.equal(await goalRow(), '1');
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -81,7 +124,7 @@ test('removing a goal restores the plain count and Undo brings it back', async (
   await tick(300);
   await js(`(async () => { await structuralUndo(); })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2');
+  assert.equal(await goalRow(), '1');
 });
 
 async function main() {
