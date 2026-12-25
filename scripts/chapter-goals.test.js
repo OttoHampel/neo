@@ -8,10 +8,14 @@ const { appSource } = require('./app-files');
 const app = appSource();
 const start = app.indexOf('// An optional goal belongs to one chapter.');
 const end = app.indexOf('const isStory', start);
-const context = vm.createContext({ book: null });
+const context = vm.createContext({
+  book: null,
+  isStory: () => true,
+  chapterWords: (chId) => ({ 'ch-a': 120, 'ch-b': 300 }[chId] || 0)
+});
 vm.runInContext(app.slice(start, end), context);
-vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState };', context);
-const { chapterGoalOf, chapterGoalTarget, chapterGoalState } = context.api;
+vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals };', context);
+const { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals } = context.api;
 
 test('old chapters without chapterGoals have no goal', () => {
   context.book = { chapterGoals: undefined };
@@ -53,4 +57,15 @@ test('a chapter without a target keeps only its manual done status', () => {
   context.book = { chapterGoals: { 'ch-one': { done: true } } };
   assert.equal(chapterGoalState('ch-one', 0).target, 0);
   assert.equal(chapterGoalState('ch-one', 0).done, true);
+});
+
+test('chapter goal totals sum only chapters that have targets', () => {
+  context.book = {
+    chapterOrder: ['ch-a', 'ch-b', 'ch-c'],
+    chapterGoals: {
+      'ch-a': { target: 500, done: false },
+      'ch-b': { target: 200, done: true }
+    }
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(chapterGoalTotals())), { current: 420, target: 700 });
 });

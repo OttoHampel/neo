@@ -506,6 +506,8 @@ function chapterCard(chId, opening, solo) {
   words.className = 'ob-words';
   const n = countWords(chapterText(chId));
   words.textContent = cardWords(n);
+  const manualGoal = chapterGoalState(chId, n);
+  if (manualGoal && !manualGoal.target) words.classList.add(manualGoal.done ? 'chapter-goal-green' : 'chapter-goal-red');
   head.append(mark, words);
   if (chapterHasFlag(chId)) head.appendChild(cardFlag());
   const text = document.createElement('div');
@@ -523,14 +525,7 @@ function chapterCard(chId, opening, solo) {
       })
       : '';
     foot.textContent = progress;
-    if (goal.done) {
-      const done = document.createElement('span');
-      done.className = 'ob-goal-done';
-      done.textContent = '✓';
-      done.title = t('Done');
-      done.setAttribute('aria-label', t('Done'));
-      foot.appendChild(done);
-    }
+    foot.classList.add(goal.done ? 'chapter-goal-green' : 'chapter-goal-red');
     foot.hidden = !foot.textContent;
     card.appendChild(foot);
   }

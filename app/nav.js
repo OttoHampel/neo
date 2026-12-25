@@ -69,7 +69,7 @@ function renderNav() {
       (chId === currentChapterId ? ' current' : '') + (chId === justAddedEntry ? ' just-added' : '');
     item.dataset.id = chId;
     item.innerHTML = `<div class="n-row" title="${t('Drag to reorder chapters')}"><span class="n-label"></span>
-      <span style="display:flex;align-items:center">${story ? `<span class="n-words">${goalText || fmtNum(words)}</span>` : ''}${goalState && goalState.done ? `<span class="n-goal-done" title="${t('Done')}" aria-label="${t('Done')}">✓</span>` : ''}${flagged ? `<span class="n-flag" title="${t('Unresolved placeholder')}"></span>` : ''}</span></div>`;
+      <span style="display:flex;align-items:center">${story ? `<span class="n-words${goalState ? (goalState.done ? ' chapter-goal-green' : ' chapter-goal-red') : ''}">${goalText || fmtNum(words)}</span>` : ''}${flagged ? `<span class="n-flag" title="${t('Unresolved placeholder')}"></span>` : ''}</span></div>`;
     item.querySelector('.n-label').textContent = chId === solo
       ? (book.title ? shownTitle(book.title) : t('The story'))
       : (chTitle ? `${chapterMark(chId)} · ${chTitle}` : chapterName(chId));

@@ -94,6 +94,18 @@ function chapterGoalState(chId, current) {
     done: goal.target > 0 ? current >= goal.target : goal.done
   };
 }
+function chapterGoalTotals() {
+  let current = 0;
+  let target = 0;
+  for (const chId of book ? book.chapterOrder : []) {
+    if (!isStory(chId)) continue;
+    const words = chapterWords(chId);
+    current += words;
+    const goal = chapterGoalOf(chId);
+    if (goal && goal.target > 0) target += goal.target;
+  }
+  return { current, target };
+}
 function chapterGoalTarget(raw) {
   const text = String(raw == null ? '' : raw).trim();
   if (!text) return 0;

@@ -492,6 +492,14 @@ function renderOutline(focusTarget) {
     });
   });
 
+  const totals = chapterGoalTotals();
+  if (totals.target > 0) {
+    const total = document.createElement('div');
+    total.className = 'ol-goal-total' + (totals.current >= totals.target ? ' chapter-goal-green' : ' chapter-goal-red');
+    total.textContent = t('Total') + ': ' + t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) });
+    wrap.appendChild(total);
+  }
+
   const hint = document.createElement('div');
   hint.className = 'ol-hint';
   hint.textContent = t('Enter — new chapter · Tab — make it a section, or a new section below one · ⇧Tab — make it a chapter again · Backspace on an empty line removes it');
@@ -554,7 +562,6 @@ function outlineLine(kind, chId, secId, index, label, text) {
   txt.spellcheck = false;
   txt.textContent = text;
   let count = null;
-  let done = null;
   if (kind === 'chapter') {
     count = document.createElement('span');
     count.className = 'ol-count';
@@ -563,13 +570,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
     count.textContent = goal && goal.target
       ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
-    if (goal && goal.done) {
-      done = document.createElement('span');
-      done.className = 'ol-goal-done';
-      done.textContent = '✓';
-      done.title = t('Done');
-      done.setAttribute('aria-label', t('Done'));
-    }
+    if (goal) count.classList.add(goal.done ? 'chapter-goal-green' : 'chapter-goal-red');
   }
 
   const save = () => {
@@ -788,7 +789,6 @@ function outlineLine(kind, chId, secId, index, label, text) {
   line.appendChild(num);
   line.appendChild(txt);
   if (count) line.appendChild(count);
-  if (done) line.appendChild(done);
   return line;
 }
 

@@ -10,6 +10,8 @@
   --muted: #8a8a8a;
   --pane: #202020;
   --red: #c0392b;
+  --goal-red: #ff8a80;
+  --goal-green: #79d29a;
   --body-font: Georgia, "Times New Roman", serif;
   --dropcap-font: "Didot", "Bodoni 72", Georgia, serif;
   /* the page: a book page's width, which in a window wide enough to leave
@@ -1124,7 +1126,9 @@ body.vim-nav .chapter-body, body.vim-nav #aux-editor { caret-color: var(--accent
 .ol-text:focus { border-bottom-color: #d8d2c2; }
 .ol-text:empty::before { color: #b9b4a8; font-style: italic; }
 .ol-count { flex-shrink: 0; margin-left: 12px; font-size: 11px; color: inherit; white-space: nowrap; }
-.ol-goal-done { flex-shrink: 0; margin-left: 6px; color: var(--accent); font-size: 11px; line-height: 1; }
+.chapter-goal-red { color: var(--goal-red) !important; }
+.chapter-goal-green { color: var(--goal-green) !important; }
+.ol-goal-total { margin: 14px 24px 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--muted) 35%, transparent); text-align: right; font-size: 12px; }
 .ol-chapter .ol-text:empty::before { content: var(--ph-ol-chapter, 'What happens in this chapter…'); }
 .ol-section .ol-text:empty::before { content: var(--ph-ol-section, 'What happens in this section…'); }
 .ol-part { margin-top: 26px; }
@@ -1213,7 +1217,6 @@ body.light .ob-card { box-shadow: 0 0 0 1px #d9d3c4, 0 3px 8px rgba(60,50,30,0.1
 .ob-card.unwritten .ob-text:not(.empty) { color: #807a6c; font-style: italic; }
 .ob-foot { font-size: 0.82em; color: var(--card-soft); }
 .ob-chapter-goal { margin-top: 5px; font-size: 0.82em; color: var(--card-soft); white-space: nowrap; }
-.ob-goal-done { margin-left: 6px; color: var(--accent); }
 
 /* a script's board: each scene its own card, no chapters to gather them */
 #outline-board.script-board { row-gap: calc(16px * var(--cz)); }
@@ -1403,7 +1406,6 @@ body.focus-mode .walk-note { opacity: 0.6; }
 }
 .nav-item:hover .n-row, .nav-item.current .n-row { color: #eee; }
 .nav-item .n-words { font-size: 11px; color: #5d5d5d; }
-.nav-item .n-goal-done { margin-left: 6px; font-size: 11px; line-height: 1; color: var(--accent); }
 .nav-item .n-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;
 }
@@ -1874,6 +1876,8 @@ body.light {
   --pane: #f5f3ef;
   --accent: #7c5d26;
   --muted: #6a665e;
+  --goal-red: #a1281c;
+  --goal-green: #237a43;
   color: #2b2926;
 }
 /* the gold that sits under dark text keeps its own light shade */
