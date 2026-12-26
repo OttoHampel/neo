@@ -205,14 +205,30 @@ test('overplanning reds only the section sum and adds no overhang number', async
 });
 
 test('status line keeps chapter counts and excludes section planning details', async () => {
-  await js(`wordMode = 'chapter'; updateCounters();`);
+  await js(`(async () => {
+    const ch = book.chapterOrder[0];
+    await setChapterGoalTarget(ch, '20');
+    await setSectionGoalTarget(ch, 'sec-a', '40');
+    await setSectionGoalTarget(ch, 'sec-b', '20');
+    wordMode = 'chapter';
+    updateCounters();
+  })()`);
   await tick(100);
   const result = await js(`(() => {
     const wc = document.getElementById('word-counter');
-    return { text: wc ? wc.textContent : '', title: wc ? wc.title : '' };
+    return {
+      chapterText: wc ? wc.textContent : '',
+      chapterTitle: wc ? wc.title : ''
+    };
   })()`);
-  assert.doesNotMatch(result.text, /∑|Abschnittsziele|Section goals|überplant|not planned/);
-  assert.match(result.text, /ch\.|Kapitel|words|Wörter|characters|Zeichen/);
+  assert.doesNotMatch(result.chapterText, /planned|overplanned|verplant|überplant|nicht verplant|free|frei/i);
+  assert.doesNotMatch(result.chapterTitle, /planned|overplanned|verplant|überplant|nicht verplant|free|frei/i);
+  assert.match(result.chapterText, /\/|words|Wörter|characters|Zeichen|ch\.|Kapitel/);
+
+  await js(`wordMode = 'book'; updateCounters();`);
+  await tick(100);
+  const bookText = await js(`document.getElementById('word-counter')?.textContent || ''`);
+  assert.doesNotMatch(bookText, /planned|overplanned|verplant|überplant|nicht verplant|free|frei/i);
 });
 
 test('section goal changes survive structural undo and redo', async () => {
@@ -224,7 +240,7 @@ test('section goal changes survive structural undo and redo', async () => {
   await js(`(async () => { await structuralUndo(false); })()`);
   await tick(300);
   const undone = await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a')`);
-  assert.equal(undone ? undone.target : 0, 30);
+  assert.equal(undone ? undone.target : 0, 40);
   await js(`(async () => { await structuralRedo(); })()`);
   await tick(300);
   assert.equal(await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a').target`), 700);
