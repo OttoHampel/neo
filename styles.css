@@ -1126,22 +1126,16 @@ body.vim-nav .chapter-body, body.vim-nav #aux-editor { caret-color: var(--accent
 .ol-count { flex-shrink: 0; font-size: 11px; color: inherit; white-space: nowrap; }
 .ol-section-count { font-size: 10px; font-variant-numeric: tabular-nums; }
 .goal-section { font-style: italic; }
-.ol-plan-hint { position: relative; flex-shrink: 0; margin-left: 10px; font-size: 10px; color: inherit; cursor: help; }
-.ol-plan-hint::after,
-.n-plan-hint::after,
-.ob-plan-hint::after {
+.ol-count[data-tooltip] { position: relative; cursor: help; }
+.ol-count[data-tooltip]::after {
   content: attr(data-tooltip); position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 6px);
   transform: translateX(-50%); width: max-content; max-width: 260px; padding: 5px 7px;
   border: 1px solid var(--line, #aaa); border-radius: 3px; background: var(--page-bg, #fff);
   color: var(--ink, #111); font-size: 11px; font-style: normal; white-space: normal;
   box-shadow: 0 2px 8px rgba(0,0,0,.12); opacity: 0; visibility: hidden; pointer-events: none;
 }
-.ol-plan-hint:hover::after,
-.ol-plan-hint:focus::after,
-.n-plan-hint:hover::after,
-.n-plan-hint:focus::after,
-.ob-plan-hint:hover::after,
-.ob-plan-hint:focus::after { opacity: 1; visibility: visible; }
+.ol-count[data-tooltip]:hover::after,
+.ol-count[data-tooltip]:focus::after { opacity: 1; visibility: visible; }
 .goal-partial { font-style: italic; }
 .ol-chapter .ol-text:empty::before { content: var(--ph-ol-chapter, 'What happens in this chapter…'); }
 .ol-section .ol-text:empty::before { content: var(--ph-ol-section, 'What happens in this section…'); }
@@ -1230,7 +1224,6 @@ body.light .ob-card { box-shadow: 0 0 0 1px #d9d3c4, 0 3px 8px rgba(60,50,30,0.1
 .ob-text.empty { color: #9a9486; font-style: italic; }
 .ob-card.unwritten .ob-text:not(.empty) { color: #807a6c; font-style: italic; }
 .ob-foot { font-size: 0.82em; color: var(--card-soft); }
-.ob-plan-hint { position: relative; margin-top: 4px; font-size: 10px; color: inherit; cursor: help; align-self: flex-end; }
 .ob-chapter-goal { margin-top: 5px; font-size: 0.82em; color: var(--card-soft); white-space: nowrap; }
 
 /* a script's board: each scene its own card, no chapters to gather them */
@@ -1421,7 +1414,6 @@ body.focus-mode .walk-note { opacity: 0.6; }
 }
 .nav-item:hover .n-row, .nav-item.current .n-row { color: #eee; }
 .nav-item .n-words { font-size: 11px; color: #5d5d5d; }
-.nav-item .n-plan-hint { position: relative; margin-left: 8px; font-size: 10px; color: inherit; cursor: help; }
 .nav-item .n-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;
 }

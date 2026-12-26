@@ -565,18 +565,6 @@ function chapterCard(chId, opening, solo) {
     foot.hidden = !foot.textContent;
     if (progress) card.appendChild(foot);
   }
-  const planText = chapterGoalPlanText(chapterGoalPlan(chId));
-  if (planText) {
-    const plan = document.createElement('div');
-    plan.className = 'ob-plan-hint';
-    plan.textContent = '⋯';
-    plan.tabIndex = 0;
-    plan.setAttribute('role', 'img');
-    plan.title = planText;
-    plan.setAttribute('aria-label', planText);
-    plan.dataset.tooltip = planText;
-    card.appendChild(plan);
-  }
   cell.dataset.excerpt = opening && opening.first ? quoted(opening.first) : '';
   fillCardText(cell, (book.chapterNotes || {})[chId] || '');
   cell.setAttribute('aria-label', (solo ? t('The story') : chapterName(chId)) + '. ' + text.textContent);

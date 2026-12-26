@@ -576,14 +576,11 @@ function outlineLine(kind, chId, secId, index, label, text) {
       : fmtNum(words);
     if (goal && goal.partial) count.classList.add('goal-partial');
     if (planText) {
-      planLabel = document.createElement('span');
-      planLabel.className = 'ol-plan-hint';
-      planLabel.textContent = '⋯';
-      planLabel.tabIndex = 0;
-      planLabel.setAttribute('role', 'img');
-      planLabel.title = planText;
-      planLabel.setAttribute('aria-label', planText);
-      planLabel.dataset.tooltip = planText;
+      count.tabIndex = 0;
+      count.setAttribute('role', 'img');
+      count.title = planText;
+      count.setAttribute('aria-label', count.textContent + '. ' + planText);
+      count.dataset.tooltip = planText;
     }
   } else if (kind === 'section') {
     count = document.createElement('span');

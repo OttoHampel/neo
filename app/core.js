@@ -152,15 +152,15 @@ function chapterGoalPlan(chId) {
   let covered = 0;
   let segs = [];
   if (typeof chapterSegments === 'function') segs = chapterSegments(chId);
-  if (!segs.length) {
+  const fromDom = segs.length > 0;
+  if (!fromDom) {
     const notes = (book.sectionNotes && book.sectionNotes[chId]) || [];
     segs = notes.map((sec) => ({ id: sec.id }));
   }
   const goalIds = Object.keys((book.sectionGoals && book.sectionGoals[chId]) || {});
-  const realIds = new Set(segs.map((seg) => seg && seg.id).filter(Boolean));
-  for (const id of goalIds) {
-    if (id && realIds.size && !realIds.has(id)) continue;
-    if (id && !realIds.has(id)) segs = segs.concat({ id });
+  if (!fromDom) {
+    const noteIds = new Set(segs.map((seg) => seg.id).filter(Boolean));
+    for (const id of goalIds) if (id && !noteIds.has(id)) segs.push({ id });
   }
   const seen = new Set();
   for (const seg of segs) {

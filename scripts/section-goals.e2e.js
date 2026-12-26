@@ -124,13 +124,17 @@ test('Outline separates chapter and section counts and has no summary row', asyn
       sectionItalic: section && section.querySelector('.ol-section-count')
         ? getComputedStyle(section.querySelector('.ol-section-count')).fontStyle
         : '',
-      planHint: chapter && chapter.querySelector('.ol-plan-hint') ? chapter.querySelector('.ol-plan-hint').textContent : '',
-      planTooltip: chapter && chapter.querySelector('.ol-plan-hint')
-        ? chapter.querySelector('.ol-plan-hint').getAttribute('aria-label')
+      planTextPresent: !!chapter && !!chapter.querySelector('.ol-count[data-tooltip]'),
+      planTooltip: chapter && chapter.querySelector('.ol-count[data-tooltip]')
+        ? chapter.querySelector('.ol-count[data-tooltip]').getAttribute('aria-label')
         : '',
-      planFocusable: chapter && chapter.querySelector('.ol-plan-hint')
-        ? chapter.querySelector('.ol-plan-hint').tabIndex
+      planFocusable: chapter && chapter.querySelector('.ol-count[data-tooltip]')
+        ? chapter.querySelector('.ol-count[data-tooltip]').tabIndex
         : -1,
+      tooltipTitle: chapter && chapter.querySelector('.ol-count[data-tooltip]')
+        ? chapter.querySelector('.ol-count[data-tooltip]').title
+        : '',
+      extraPlanElements: document.querySelectorAll('.n-plan-hint, .ol-plan-hint, .ob-plan-hint').length,
       summary: !!document.querySelector('.ol-goal-total')
     };
   })()`);
@@ -139,9 +143,11 @@ test('Outline separates chapter and section counts and has no summary row', asyn
   assert.notEqual(result.sectionIndent, '0px');
   assert.equal(result.summary, false);
   assert.equal(result.sectionItalic, 'italic');
-  assert.equal(result.planHint, '⋯');
+  assert.equal(result.planTextPresent, true);
   assert.match(result.planTooltip, /Abschnittsziele|Section goals/);
+  assert.match(result.tooltipTitle, /Abschnittsziele|Section goals/);
   assert.equal(result.planFocusable, 0);
+  assert.equal(result.extraPlanElements, 0);
   assert.doesNotMatch(result.chapterText, /Partial target|Teilziel|Total|Gesamt/);
   assert.doesNotMatch(result.sectionText, /Partial target|Teilziel|Total|Gesamt/);
 });
