@@ -585,11 +585,6 @@ function outlineLine(kind, chId, secId, index, label, text) {
           planned: fmtNum(plan.planned),
           overplanned: fmtNum(plan.overplanned), unit
         })));
-        const overCount = document.createElement('span');
-        overCount.className = 'ol-plan-over-count';
-        overCount.textContent = fmtNum(plan.overplanned);
-        overCount.setAttribute('aria-hidden', 'true');
-        count.appendChild(overCount);
       } else {
         const unit = byChars() ? t('characters') : t('words');
         tooltip.append(document.createTextNode(t('{planned} {unit} planned · {remaining} {unit} free', {
@@ -597,6 +592,12 @@ function outlineLine(kind, chId, secId, index, label, text) {
           remaining: fmtNum(plan.remaining),
           unit
         })));
+      }
+      if (plan.overplanned > 0) {
+        const sum = document.createElement('span');
+        sum.className = 'ol-plan-sum';
+        sum.textContent = ' · ' + fmtNum(plan.planned);
+        count.appendChild(sum);
       }
       count.appendChild(tooltip);
     }

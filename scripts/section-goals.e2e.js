@@ -171,7 +171,7 @@ test('removing every section goal restores an independent chapter goal', async (
   assert.equal(summary.plan.planned, 0);
 });
 
-test('overplanning reds only the overhang number', async () => {
+test('overplanning reds only the section sum and adds no overhang number', async () => {
   await js(`(async () => {
     const ch = book.chapterOrder[0];
     await setChapterGoalTarget(ch, '20');
@@ -182,18 +182,24 @@ test('overplanning reds only the overhang number', async () => {
   const result = await js(`(() => {
     const ch = book.chapterOrder[0];
     return {
-      overhangRed: !!document.querySelector('.ol-plan-over-count'),
-      overhangColor: document.querySelector('.ol-plan-over-count')
-        ? getComputedStyle(document.querySelector('.ol-plan-over-count')).color
+      sumRed: !!document.querySelector('.ol-plan-sum'),
+      sumText: document.querySelector('.ol-plan-sum')
+        ? document.querySelector('.ol-plan-sum').textContent
         : '',
+      sumColor: document.querySelector('.ol-plan-sum')
+        ? getComputedStyle(document.querySelector('.ol-plan-sum')).color
+        : '',
+      extraOverhangCount: document.querySelector('.ol-plan-over-count') !== null,
       tooltipColor: document.querySelector('.ol-plan-tooltip')
         ? getComputedStyle(document.querySelector('.ol-plan-tooltip')).color
         : '',
       plan: chapterGoalPlanText(chapterGoalPlan(ch))
     };
   })()`);
-  assert.equal(result.overhangRed, true);
-  assert.notEqual(result.overhangColor, 'rgb(0, 0, 0)');
+  assert.equal(result.sumRed, true);
+  assert.equal(result.sumText, ' · 60');
+  assert.notEqual(result.sumColor, 'rgb(0, 0, 0)');
+  assert.equal(result.extraOverhangCount, false);
   assert.equal(result.tooltipColor, 'rgb(0, 0, 0)');
   assert.match(result.plan, /overplanned|überplant/);
 });
