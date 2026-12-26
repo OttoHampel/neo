@@ -126,14 +126,15 @@ test('Outline separates chapter and section counts and has no summary row', asyn
         : '',
       planTextPresent: !!chapter && !!chapter.querySelector('.ol-count[data-tooltip]'),
       planTooltip: chapter && chapter.querySelector('.ol-count[data-tooltip]')
-        ? chapter.querySelector('.ol-count[data-tooltip]').getAttribute('aria-label')
+        ? chapter.querySelector('.ol-count[data-tooltip]').dataset.tooltip
         : '',
       planFocusable: chapter && chapter.querySelector('.ol-count[data-tooltip]')
         ? chapter.querySelector('.ol-count[data-tooltip]').tabIndex
         : -1,
-      tooltipTitle: chapter && chapter.querySelector('.ol-count[data-tooltip]')
-        ? chapter.querySelector('.ol-count[data-tooltip]').title
+      tooltipColor: chapter && chapter.querySelector('.ol-count[data-tooltip]')
+        ? getComputedStyle(chapter.querySelector('.ol-count[data-tooltip]'), '::after').color
         : '',
+      hasPopupSymbol: !!chapter && !!chapter.querySelector('.ol-count[data-tooltip] .plan-symbol'),
       extraPlanElements: document.querySelectorAll('.n-plan-hint, .ol-plan-hint, .ob-plan-hint').length,
       summary: !!document.querySelector('.ol-goal-total')
     };
@@ -145,8 +146,9 @@ test('Outline separates chapter and section counts and has no summary row', asyn
   assert.equal(result.sectionItalic, 'italic');
   assert.equal(result.planTextPresent, true);
   assert.match(result.planTooltip, /Abschnittsziele|Section goals/);
-  assert.match(result.tooltipTitle, /Abschnittsziele|Section goals/);
-  assert.equal(result.planFocusable, 0);
+  assert.equal(result.planFocusable, -1);
+  assert.equal(result.tooltipColor, 'rgb(0, 0, 0)');
+  assert.equal(result.hasPopupSymbol, false);
   assert.equal(result.extraPlanElements, 0);
   assert.doesNotMatch(result.chapterText, /Partial target|Teilziel|Total|Gesamt/);
   assert.doesNotMatch(result.sectionText, /Partial target|Teilziel|Total|Gesamt/);
@@ -166,6 +168,29 @@ test('removing every section goal restores an independent chapter goal', async (
   })()`);
   assert.equal(summary.goal.target, 20);
   assert.equal(summary.plan.planned, 0);
+});
+
+test('overplanning reds only the chapter total', async () => {
+  await js(`(async () => {
+    const ch = book.chapterOrder[0];
+    await setChapterGoalTarget(ch, '20');
+    await setSectionGoalTarget(ch, 'sec-a', '30');
+    await setSectionGoalTarget(ch, 'sec-b', '30');
+  })()`);
+  await tick(300);
+  const result = await js(`(() => {
+    const ch = book.chapterOrder[0];
+    const outline = document.querySelector('.ol-line.ol-chapter .ol-count');
+    const section = document.querySelector('.ol-line.ol-section .ol-section-count');
+    return {
+      chapterRed: !!(outline && outline.classList.contains('goal-overplanned')),
+      sectionRed: !!(section && section.classList.contains('goal-overplanned')),
+      plan: chapterGoalPlanText(chapterGoalPlan(ch))
+    };
+  })()`);
+  assert.equal(result.chapterRed, true);
+  assert.equal(result.sectionRed, false);
+  assert.match(result.plan, /overplanned|überplant/);
 });
 
 test('status line keeps chapter counts and excludes section planning details', async () => {
@@ -188,7 +213,7 @@ test('section goal changes survive structural undo and redo', async () => {
   await js(`(async () => { await structuralUndo(false); })()`);
   await tick(300);
   const undone = await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a')`);
-  assert.equal(undone ? undone.target : 0, 0);
+  assert.equal(undone ? undone.target : 0, 30);
   await js(`(async () => { await structuralRedo(); })()`);
   await tick(300);
   assert.equal(await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a').target`), 700);

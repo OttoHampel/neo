@@ -293,6 +293,26 @@ test('three section goals sum to eighty once', () => {
   assert.equal(chapterGoalPlanText(plan), 'Section goals: 80 words planned · 320 words not planned');
 });
 
+test('three section word counts sum the chapter total without omission or duplicate counting', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 400, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 30, done: false },
+        'sec-b': { target: 20, done: false },
+        'sec-c': { target: 30, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 25 },
+    { id: 'sec-b', words: 35 },
+    { id: 'sec-c', words: 20 }
+  ];
+  assert.equal(context.chapterSegments().reduce((sum, seg) => sum + seg.words, 0), 80);
+  assert.equal(chapterGoalPlan('ch-one').planned, 80);
+});
+
 test('section goal metadata is summed even before a chapter DOM is available', () => {
   context.book = {
     chapterGoals: { 'ch-one': { target: 1000, done: false } },
