@@ -235,11 +235,116 @@ test('the chapter plan distinguishes remaining and overplanned words', () => {
   assert.equal(plan.planned, 700);
   assert.equal(plan.remaining, 500);
   assert.equal(plan.overplanned, 0);
-  assert.equal(chapterGoalPlanText(plan), 'Verplant 700 ・ Nicht verplant 500');
+  assert.equal(chapterGoalPlanText(plan), '∑ 700 ・ − 500');
   context.book.sectionGoals['ch-one']['sec-b'].target = 900;
   const over = chapterGoalPlan('ch-one');
   assert.equal(over.planned, 1300);
   assert.equal(over.remaining, 0);
   assert.equal(over.overplanned, 100);
-  assert.equal(chapterGoalPlanText(over), 'Verplant 1300 ・ Überplant 100');
+  assert.equal(chapterGoalPlanText(over), '∑ 1300 ・ + 100');
+});
+
+test('real sections without outline notes count in the section sum', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 300, done: false },
+        'sec-b': { target: 400, done: false },
+        'sec-c': { target: 500, done: false }
+      }
+    },
+    sectionNotes: { 'ch-one': [{ id: 'sec-a', text: 'With a note' }] }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 300 },
+    { id: 'sec-b', words: 400 },
+    { id: 'sec-c', words: 500 }
+  ];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 1200);
+  assert.equal(plan.relevant, 3);
+  assert.equal(plan.covered, 3);
+  assert.equal(plan.overplanned, 200);
+  assert.equal(chapterGoalPlanText(plan), '∑ 1200 ・ + 200');
+});
+
+test('section goal metadata is summed even before a chapter DOM is available', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 300, done: false },
+        'sec-b': { target: 400, done: false }
+      }
+    },
+    sectionNotes: { 'ch-one': [] }
+  };
+  context.chapterSegments = () => [];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 700);
+  assert.equal(plan.relevant, 2);
+  assert.equal(plan.covered, 2);
+  assert.equal(plan.remaining, 300);
+});
+
+test('removing a section target removes it from the sum and recalculates free words', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 400, done: false },
+        'sec-b': { target: 300, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-b', words: 300 }
+  ];
+  delete context.book.sectionGoals['ch-one']['sec-b'];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 400);
+  assert.equal(plan.remaining, 600);
+  assert.equal(plan.overplanned, 0);
+  delete context.book.sectionGoals['ch-one']['sec-a'];
+  assert.equal(chapterGoalPlan('ch-one').planned, 0);
+});
+
+test('changed section counts update section completion without completing the chapter', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 500, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [{ id: 'sec-a', words: 499 }];
+  assert.equal(sectionGoalState('ch-one', 'sec-a', 499).done, false);
+  assert.equal(chapterGoalState('ch-one', 499).done, false);
+  context.chapterSegments = () => [{ id: 'sec-a', words: 500 }];
+  assert.equal(sectionGoalState('ch-one', 'sec-a', 500).done, true);
+  assert.equal(chapterGoalState('ch-one', 500).done, false);
+});
+
+test('chapter switching keeps independent chapter and section target state', () => {
+  context.book = {
+    chapterGoals: {
+      'ch-a': { target: 1000, done: false },
+      'ch-b': { target: 800, done: true }
+    },
+    sectionGoals: {
+      'ch-a': { 'sec-a': { target: 600, done: true } },
+      'ch-b': { 'sec-b': { target: 300, done: false } }
+    }
+  };
+  context.chapterSegments = (chId) => chId === 'ch-a'
+    ? [{ id: 'sec-a', words: 600 }]
+    : [{ id: 'sec-b', words: 200 }];
+  assert.equal(chapterGoalState('ch-a', 600).target, 1000);
+  assert.equal(chapterGoalState('ch-a', 600).done, false);
+  assert.equal(chapterGoalState('ch-b', 800).done, true);
+  assert.equal(chapterGoalPlan('ch-a').planned, 600);
+  assert.equal(chapterGoalPlan('ch-b').planned, 300);
 });

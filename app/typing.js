@@ -681,8 +681,6 @@ function chapterStartBackspace(e, body, chId) {
     book.sectionNotes[prevId] = [...(book.sectionNotes[prevId] || []), ...book.sectionNotes[chId]];
     delete book.sectionNotes[chId];
   }
-  const hadSourceSectionGoals = !!(book.sectionGoals && book.sectionGoals[chId] &&
-    Object.values(book.sectionGoals[chId]).some((goal) => goal && Number(goal.target) > 0));
   if (book.sectionGoals && book.sectionGoals[chId]) {
     book.sectionGoals[prevId] = book.sectionGoals[prevId] || {};
     for (const [secId, goal] of Object.entries(book.sectionGoals[chId])) {
@@ -691,7 +689,7 @@ function chapterStartBackspace(e, body, chId) {
     delete book.sectionGoals[chId];
   }
   if (book.chapterGoals) {
-    if (!hadSourceSectionGoals && !(book.chapterGoals[prevId]) && book.chapterGoals[chId]) book.chapterGoals[prevId] = book.chapterGoals[chId];
+    if (!book.chapterGoals[prevId] && book.chapterGoals[chId]) book.chapterGoals[prevId] = book.chapterGoals[chId];
     delete book.chapterGoals[chId];
   }
   if (book.chapterTitles) delete book.chapterTitles[chId];

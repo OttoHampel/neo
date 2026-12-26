@@ -599,6 +599,7 @@ function sectionCard(chId, seg, segIdx, letterIdx) {
   foot.textContent = goal && goal.target
     ? t('{current} ・ {target}', { current: fmtNum(seg.words), target: fmtNum(goal.target) })
     : (seg.words ? cardWords(seg.words) : t('not written yet'));
+  foot.classList.toggle('goal-section', !!(goal && goal.target));
   card.append(head, text, foot);
   card.classList.toggle('unwritten', !seg.words);
   cell.dataset.written = seg.words ? '1' : '';
@@ -1524,6 +1525,9 @@ async function joinChapter(chId, intoCh) {
   book.sectionNotes = book.sectionNotes || {};
   const notes = book.sectionNotes[intoCh] = book.sectionNotes[intoCh] || [];
   const sec = { id: newSectionId(), text: ((book.chapterNotes || {})[chId] || '').trim() || ((book.chapterTitles || {})[chId] || '').trim() };
+  const sourceChapterGoal = book.chapterGoals && book.chapterGoals[chId] && book.chapterGoals[chId].target > 0
+    ? JSON.parse(JSON.stringify(book.chapterGoals[chId]))
+    : null;
   // what the chapter holds (a chapter of one empty line holds nothing)
   const kids = [...from.children];
   const hasLines = kids.some((el) => el.textContent.trim() || el.querySelector('.ph-mark'));
@@ -1544,8 +1548,6 @@ async function joinChapter(chId, intoCh) {
   }
   notes.push(sec);
   for (const n of book.sectionNotes[chId] || []) notes.push(n);
-  const hadSourceSectionGoals = !!(book.sectionGoals && book.sectionGoals[chId] &&
-    Object.values(book.sectionGoals[chId]).some((goal) => goal && Number(goal.target) > 0));
   delete book.sectionNotes[chId];
   if (!hasLines && sec.text) placeGhost(into, sec, null);
   orderSectionNotes(intoCh);
@@ -1559,8 +1561,12 @@ async function joinChapter(chId, intoCh) {
     }
     delete book.sectionGoals[chId];
   }
+  if (sourceChapterGoal) {
+    book.sectionGoals = book.sectionGoals || {};
+    book.sectionGoals[intoCh] = book.sectionGoals[intoCh] || {};
+    book.sectionGoals[intoCh][sec.id] = sourceChapterGoal;
+  }
   if (book.chapterGoals) {
-    if (!hadSourceSectionGoals && !book.chapterGoals[intoCh] && book.chapterGoals[chId]) book.chapterGoals[intoCh] = book.chapterGoals[chId];
     delete book.chapterGoals[chId];
   }
   if (book.chapterTitles) delete book.chapterTitles[chId];

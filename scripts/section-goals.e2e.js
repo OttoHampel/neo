@@ -53,7 +53,7 @@ test('one section goal makes a partial chapter target and never completes the ch
   assert.equal(summary.plan.planned, 1);
   assert.equal(summary.plan.remaining, 9);
   assert.equal(summary.state.done, false);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 1 ・ Nicht verplant 9');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 1 ・ − 9');
 });
 
 test('goals on every section create the complete chapter sum', async () => {
@@ -72,7 +72,7 @@ test('goals on every section create the complete chapter sum', async () => {
   assert.equal(summary.plan.planned, 2);
   assert.equal(summary.plan.remaining, 0);
   assert.equal(summary.state.done, true);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 2 ・ Nicht verplant 0');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 2 ・ − 0');
 });
 
 test('section goals overplanning the chapter target are shown as overplanned', async () => {
@@ -87,7 +87,7 @@ test('section goals overplanning the chapter target are shown as overplanned', a
   assert.equal(plan.planned, 1100);
   assert.equal(plan.remaining, 0);
   assert.equal(plan.overplanned, 100);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 1,100 ・ Überplant 100');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 1,100 ・ + 100');
 });
 
 test('deleting words under a section goal makes that section unfinished', async () => {
@@ -120,6 +120,10 @@ test('Outline separates chapter and section counts and has no summary row', asyn
       sectionIndent: section ? getComputedStyle(section).marginLeft : '',
       chapterText: chapter && chapter.querySelector('.ol-count') ? chapter.querySelector('.ol-count').textContent : '',
       sectionText: section && section.querySelector('.ol-section-count') ? section.querySelector('.ol-section-count').textContent : '',
+      sectionItalic: section && section.querySelector('.ol-section-count')
+        ? getComputedStyle(section.querySelector('.ol-section-count')).fontStyle
+        : '',
+      planText: chapter && chapter.querySelector('.ol-plan') ? chapter.querySelector('.ol-plan').textContent : '',
       summary: !!document.querySelector('.ol-goal-total')
     };
   })()`);
@@ -127,6 +131,9 @@ test('Outline separates chapter and section counts and has no summary row', asyn
   assert.equal(result.sectionCount, true);
   assert.notEqual(result.sectionIndent, '0px');
   assert.equal(result.summary, false);
+  assert.equal(result.sectionItalic, 'italic');
+  assert.doesNotMatch(result.planText, /Verplant|Nicht verplant|Überplant/);
+  assert.match(result.planText, /∑.*・.*[−+]/);
   assert.doesNotMatch(result.chapterText, /Partial target|Teilziel|Total|Gesamt/);
   assert.doesNotMatch(result.sectionText, /Partial target|Teilziel|Total|Gesamt/);
 });
@@ -145,6 +152,21 @@ test('removing every section goal restores an independent chapter goal', async (
   })()`);
   assert.equal(summary.goal.target, 20);
   assert.equal(summary.plan.planned, 0);
+});
+
+test('section goal changes survive structural undo and redo', async () => {
+  await js(`(async () => {
+    await setSectionGoalTarget(book.chapterOrder[0], 'sec-a', '700');
+  })()`);
+  await tick(300);
+  assert.equal(await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a').target`), 700);
+  await js(`(async () => { await structuralUndo(false); })()`);
+  await tick(300);
+  const undone = await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a')`);
+  assert.equal(undone ? undone.target : 0, 0);
+  await js(`(async () => { await structuralRedo(); })()`);
+  await tick(300);
+  assert.equal(await js(`sectionGoalOf(book.chapterOrder[0], 'sec-a').target`), 700);
 });
 
 async function main() {

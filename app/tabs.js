@@ -591,6 +591,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
     count.textContent = goal && goal.target
       ? t('{current} ・ {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
+    count.classList.toggle('goal-section', !!(goal && goal.target));
   }
 
   const save = () => {
