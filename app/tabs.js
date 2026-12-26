@@ -572,7 +572,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
     const plan = chapterGoalPlan(chId);
     const planText = chapterGoalPlanText(plan);
     count.textContent = goal && goal.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+      ? t('{current}/{target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
     if (goal && goal.partial) count.classList.add('goal-partial');
     if (planText) {
@@ -610,7 +610,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
     const words = seg ? seg.words : 0;
     const goal = sectionGoalState(chId, secId, words);
     count.textContent = goal && goal.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+      ? t('{current}/{target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
     count.classList.toggle('goal-section', !!(goal && goal.target));
   }
