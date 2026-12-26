@@ -12,6 +12,7 @@ const context = vm.createContext({
   book: null,
   isStory: () => true,
   chapterWords: (chId) => ({ 'ch-a': 120, 'ch-b': 300 }[chId] || 0),
+  byChars: () => false,
   fmtNum: (n) => String(n),
   t: (text, values) => values ? Object.entries(values).reduce((s, [key, value]) => s.replaceAll('{' + key + '}', String(value)), text) : text
 });
@@ -235,13 +236,13 @@ test('the chapter plan distinguishes remaining and overplanned words', () => {
   assert.equal(plan.planned, 700);
   assert.equal(plan.remaining, 500);
   assert.equal(plan.overplanned, 0);
-  assert.equal(chapterGoalPlanText(plan), '∑ 700 ・ − 500');
+  assert.equal(chapterGoalPlanText(plan), 'Section goals: 700 words planned · 500 words not planned');
   context.book.sectionGoals['ch-one']['sec-b'].target = 900;
   const over = chapterGoalPlan('ch-one');
   assert.equal(over.planned, 1300);
   assert.equal(over.remaining, 0);
   assert.equal(over.overplanned, 100);
-  assert.equal(chapterGoalPlanText(over), '∑ 1300 ・ + 100');
+  assert.equal(chapterGoalPlanText(over), 'Section goals: 1300 words planned · 100 words overplanned');
 });
 
 test('real sections without outline notes count in the section sum', () => {
@@ -266,7 +267,30 @@ test('real sections without outline notes count in the section sum', () => {
   assert.equal(plan.relevant, 3);
   assert.equal(plan.covered, 3);
   assert.equal(plan.overplanned, 200);
-  assert.equal(chapterGoalPlanText(plan), '∑ 1200 ・ + 200');
+  assert.equal(chapterGoalPlanText(plan), 'Section goals: 1200 words planned · 200 words overplanned');
+});
+
+test('three section goals sum to eighty once', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 400, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 20, done: false },
+        'sec-b': { target: 30, done: false },
+        'sec-c': { target: 30, done: false }
+      }
+    },
+    sectionNotes: { 'ch-one': [] }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 20 },
+    { id: 'sec-b', words: 30 },
+    { id: 'sec-c', words: 30 }
+  ];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 80);
+  assert.equal(plan.remaining, 320);
+  assert.equal(chapterGoalPlanText(plan), 'Section goals: 80 words planned · 320 words not planned');
 });
 
 test('section goal metadata is summed even before a chapter DOM is available', () => {

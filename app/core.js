@@ -157,8 +157,10 @@ function chapterGoalPlan(chId) {
     segs = notes.map((sec) => ({ id: sec.id }));
   }
   const goalIds = Object.keys((book.sectionGoals && book.sectionGoals[chId]) || {});
+  const realIds = new Set(segs.map((seg) => seg && seg.id).filter(Boolean));
   for (const id of goalIds) {
-    if (id && !segs.some((seg) => seg.id === id)) segs = segs.concat({ id });
+    if (id && realIds.size && !realIds.has(id)) continue;
+    if (id && !realIds.has(id)) segs = segs.concat({ id });
   }
   const seen = new Set();
   for (const seg of segs) {
@@ -188,15 +190,30 @@ function chapterGoalPlan(chId) {
 }
 function chapterGoalPlanText(plan) {
   if (!plan || plan.planned <= 0) return '';
+  const unit = byChars() ? t('characters') : t('words');
   if (plan.overplanned > 0) {
-    return '∑ ' + fmtNum(plan.planned) + ' ・ + ' + fmtNum(plan.overplanned);
+    return t('Section goals: {planned} {unit} planned · {overplanned} {unit} overplanned', {
+      planned: fmtNum(plan.planned),
+      overplanned: fmtNum(plan.overplanned),
+      unit
+    });
   }
   if (plan.remaining > 0) {
-    return '∑ ' + fmtNum(plan.planned) + ' ・ − ' + fmtNum(plan.remaining);
+    return t('Section goals: {planned} {unit} planned · {remaining} {unit} not planned', {
+      planned: fmtNum(plan.planned),
+      remaining: fmtNum(plan.remaining),
+      unit
+    });
   }
   const chapterGoal = plan.chapterTarget || 0;
-  if (chapterGoal > 0) return '∑ ' + fmtNum(plan.planned) + ' ・ − 0';
-  return '∑ ' + fmtNum(plan.planned);
+  if (chapterGoal > 0) return t('Section goals: {planned} {unit} planned · 0 {unit} not planned', {
+    planned: fmtNum(plan.planned),
+    unit
+  });
+  return t('Section goals: {planned} {unit} planned', {
+    planned: fmtNum(plan.planned),
+    unit
+  });
 }
 const isStory = (chId, meta = book) => STORY_KINDS.includes(chapterKind(chId, meta));
 // a prologue or an epilogue: story that stands outside the numbering

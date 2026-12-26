@@ -53,7 +53,7 @@ test('one section goal makes a partial chapter target and never completes the ch
   assert.equal(summary.plan.planned, 1);
   assert.equal(summary.plan.remaining, 9);
   assert.equal(summary.state.done, false);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 1 ・ − 9');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Section goals: 1 words planned · 9 words not planned');
 });
 
 test('goals on every section create the complete chapter sum', async () => {
@@ -72,7 +72,7 @@ test('goals on every section create the complete chapter sum', async () => {
   assert.equal(summary.plan.planned, 2);
   assert.equal(summary.plan.remaining, 0);
   assert.equal(summary.state.done, true);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 2 ・ − 0');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Section goals: 2 words planned · 0 words not planned');
 });
 
 test('section goals overplanning the chapter target are shown as overplanned', async () => {
@@ -87,7 +87,8 @@ test('section goals overplanning the chapter target are shown as overplanned', a
   assert.equal(plan.planned, 1100);
   assert.equal(plan.remaining, 0);
   assert.equal(plan.overplanned, 100);
-  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), '∑ 1,100 ・ + 100');
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Section goals: 1,100 words planned · 100 words overplanned');
+  assert.match(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), /overplanned|überplant/);
 });
 
 test('deleting words under a section goal makes that section unfinished', async () => {
@@ -123,7 +124,13 @@ test('Outline separates chapter and section counts and has no summary row', asyn
       sectionItalic: section && section.querySelector('.ol-section-count')
         ? getComputedStyle(section.querySelector('.ol-section-count')).fontStyle
         : '',
-      planText: chapter && chapter.querySelector('.ol-plan') ? chapter.querySelector('.ol-plan').textContent : '',
+      planHint: chapter && chapter.querySelector('.ol-plan-hint') ? chapter.querySelector('.ol-plan-hint').textContent : '',
+      planTooltip: chapter && chapter.querySelector('.ol-plan-hint')
+        ? chapter.querySelector('.ol-plan-hint').getAttribute('aria-label')
+        : '',
+      planFocusable: chapter && chapter.querySelector('.ol-plan-hint')
+        ? chapter.querySelector('.ol-plan-hint').tabIndex
+        : -1,
       summary: !!document.querySelector('.ol-goal-total')
     };
   })()`);
@@ -132,8 +139,9 @@ test('Outline separates chapter and section counts and has no summary row', asyn
   assert.notEqual(result.sectionIndent, '0px');
   assert.equal(result.summary, false);
   assert.equal(result.sectionItalic, 'italic');
-  assert.doesNotMatch(result.planText, /Verplant|Nicht verplant|Überplant/);
-  assert.match(result.planText, /∑.*・.*[−+]/);
+  assert.equal(result.planHint, '⋯');
+  assert.match(result.planTooltip, /Abschnittsziele|Section goals/);
+  assert.equal(result.planFocusable, 0);
   assert.doesNotMatch(result.chapterText, /Partial target|Teilziel|Total|Gesamt/);
   assert.doesNotMatch(result.sectionText, /Partial target|Teilziel|Total|Gesamt/);
 });
@@ -152,6 +160,17 @@ test('removing every section goal restores an independent chapter goal', async (
   })()`);
   assert.equal(summary.goal.target, 20);
   assert.equal(summary.plan.planned, 0);
+});
+
+test('status line keeps chapter counts and excludes section planning details', async () => {
+  await js(`wordMode = 'chapter'; updateCounters();`);
+  await tick(100);
+  const result = await js(`(() => {
+    const wc = document.getElementById('word-counter');
+    return { text: wc ? wc.textContent : '', title: wc ? wc.title : '' };
+  })()`);
+  assert.doesNotMatch(result.text, /∑|Abschnittsziele|Section goals|überplant|not planned/);
+  assert.match(result.text, /ch\.|Kapitel|words|Wörter|characters|Zeichen/);
 });
 
 test('section goal changes survive structural undo and redo', async () => {

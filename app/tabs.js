@@ -577,8 +577,13 @@ function outlineLine(kind, chId, secId, index, label, text) {
     if (goal && goal.partial) count.classList.add('goal-partial');
     if (planText) {
       planLabel = document.createElement('span');
-      planLabel.className = 'ol-plan';
-      planLabel.textContent = planText;
+      planLabel.className = 'ol-plan-hint';
+      planLabel.textContent = '⋯';
+      planLabel.tabIndex = 0;
+      planLabel.setAttribute('role', 'img');
+      planLabel.title = planText;
+      planLabel.setAttribute('aria-label', planText);
+      planLabel.dataset.tooltip = planText;
     }
   } else if (kind === 'section') {
     count = document.createElement('span');
