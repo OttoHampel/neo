@@ -117,7 +117,8 @@ function chapterGoalTotals() {
   for (const chId of book ? book.chapterOrder : []) {
     if (!isStory(chId)) continue;
     const goal = chapterGoalOf(chId);
-    const words = chapterWords(chId);
+    const sectionTotal = typeof chapterSectionWordTotal === 'function' ? chapterSectionWordTotal(chId) : 0;
+    const words = sectionTotal > 0 ? sectionTotal : chapterWords(chId);
     const plan = chapterGoalPlan(chId);
     current += words;
     if (goal && goal.target > 0) target += goal.target;
@@ -188,29 +189,40 @@ function chapterGoalPlan(chId) {
     overplanned
   };
 }
+function chapterSectionWordTotal(chId) {
+  if (typeof chapterSegments !== 'function') return 0;
+  const seen = new Set();
+  let total = 0;
+  for (const seg of chapterSegments(chId)) {
+    if (!seg.id || seen.has(seg.id)) continue;
+    seen.add(seg.id);
+    total += Number(seg.words) || 0;
+  }
+  return total;
+}
 function chapterGoalPlanText(plan) {
   if (!plan || plan.planned <= 0) return '';
   const unit = byChars() ? t('characters') : t('words');
   if (plan.overplanned > 0) {
-    return t('Section goals: {planned} {unit} planned · {overplanned} {unit} overplanned', {
+    return t('{planned} {unit} planned · {overplanned} {unit} overplanned', {
       planned: fmtNum(plan.planned),
       overplanned: fmtNum(plan.overplanned),
       unit
     });
   }
   if (plan.remaining > 0) {
-    return t('Section goals: {planned} {unit} planned · {remaining} {unit} not planned', {
+    return t('{planned} {unit} planned · {remaining} {unit} free', {
       planned: fmtNum(plan.planned),
       remaining: fmtNum(plan.remaining),
       unit
     });
   }
   const chapterGoal = plan.chapterTarget || 0;
-  if (chapterGoal > 0) return t('Section goals: {planned} {unit} planned · 0 {unit} not planned', {
+  if (chapterGoal > 0) return t('{planned} {unit} planned · 0 {unit} free', {
     planned: fmtNum(plan.planned),
     unit
   });
-  return t('Section goals: {planned} {unit} planned', {
+  return t('{planned} {unit} planned', {
     planned: fmtNum(plan.planned),
     unit
   });

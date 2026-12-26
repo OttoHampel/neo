@@ -575,9 +575,30 @@ function outlineLine(kind, chId, secId, index, label, text) {
       ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
     if (goal && goal.partial) count.classList.add('goal-partial');
-    if (goal && goal.overplanned) count.classList.add('goal-overplanned');
     if (planText) {
-      count.dataset.tooltip = planText;
+      const tooltip = document.createElement('span');
+      tooltip.className = 'ol-plan-tooltip';
+      tooltip.setAttribute('aria-hidden', 'true');
+      if (plan.overplanned > 0) {
+        const unit = byChars() ? t('characters') : t('words');
+        tooltip.append(document.createTextNode(t('{planned} {unit} planned · ', {
+          planned: fmtNum(plan.planned), unit
+        })));
+        const over = document.createElement('span');
+        over.className = 'ol-plan-over';
+        over.textContent = t('{overplanned} {unit} overplanned', {
+          overplanned: fmtNum(plan.overplanned), unit
+        });
+        tooltip.appendChild(over);
+      } else {
+        const unit = byChars() ? t('characters') : t('words');
+        tooltip.append(document.createTextNode(t('{planned} {unit} planned · {remaining} {unit} free', {
+          planned: fmtNum(plan.planned),
+          remaining: fmtNum(plan.remaining),
+          unit
+        })));
+      }
+      count.appendChild(tooltip);
     }
   } else if (kind === 'section') {
     count = document.createElement('span');

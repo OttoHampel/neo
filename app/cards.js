@@ -563,7 +563,6 @@ function chapterCard(chId, opening, solo) {
       : '';
     foot.textContent = progress;
     foot.hidden = !foot.textContent;
-    foot.classList.toggle('goal-overplanned', !!goal.overplanned);
     if (progress) card.appendChild(foot);
   }
   cell.dataset.excerpt = opening && opening.first ? quoted(opening.first) : '';
