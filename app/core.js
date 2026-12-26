@@ -87,22 +87,46 @@ function chapterGoalOf(chId) {
   };
 }
 function chapterGoalState(chId, current) {
-  const summary = chapterSectionGoalSummary(chId, current);
-  if (summary.target <= 0 && !summary.done) return null;
-  return { target: summary.target, done: summary.done, complete: summary.complete, partial: summary.partial, mode: summary.mode };
+  const manual = chapterGoalOf(chId);
+  if (manual && manual.target <= 0) {
+    const plan = chapterGoalPlan(chId);
+    return { target: 0, done: !!manual.done, complete: !!manual.done, partial: plan.partial, mode: plan.planned ? 'sections' : 'chapter', planned: plan.planned, remaining: plan.remaining, overplanned: plan.overplanned };
+  }
+  const goal = chapterGoalOf(chId);
+  const plan = chapterGoalPlan(chId);
+  const target = goal ? goal.target : 0;
+  if (!target && !plan.planned) return null;
+  return {
+    target,
+    done: target > 0 ? current >= target : !!goal && !!goal.done,
+    planned: plan.planned,
+    remaining: plan.remaining,
+    overplanned: plan.overplanned,
+    complete: target > 0 ? current >= target : !!goal && !!goal.done,
+    partial: plan.partial,
+    mode: plan.planned ? 'sections' : 'chapter'
+  };
 }
 function chapterGoalTotals() {
   let current = 0;
   let target = 0;
   let partial = false;
+  let planned = 0;
+  let remaining = 0;
+  let overplanned = 0;
   for (const chId of book ? book.chapterOrder : []) {
     if (!isStory(chId)) continue;
-    const summary = chapterSectionGoalSummary(chId);
-    current += summary.current;
-    if (summary.target > 0) target += summary.target;
-    if (summary.partial) partial = true;
+    const goal = chapterGoalOf(chId);
+    const words = chapterWords(chId);
+    const plan = chapterGoalPlan(chId);
+    current += words;
+    if (goal && goal.target > 0) target += goal.target;
+    planned += plan.planned;
+    remaining += plan.remaining;
+    overplanned += plan.overplanned;
+    if (plan.partial) partial = true;
   }
-  return { current, target, partial };
+  return { current, target, partial, planned, remaining, overplanned };
 }
 function chapterGoalTarget(raw) {
   const text = String(raw == null ? '' : raw).trim();
@@ -122,31 +146,53 @@ function sectionGoalState(chId, secId, current) {
   if (!goal) return null;
   return { target: goal.target, done: goal.target > 0 ? current >= goal.target : !!goal.done };
 }
-function chapterSectionGoalSummary(chId, currentOverride) {
-  const map = book && book.sectionGoals && book.sectionGoals[chId] ? book.sectionGoals[chId] : {};
+function chapterGoalPlan(chId) {
+  let planned = 0;
+  let relevant = 0;
+  let covered = 0;
   let segs = [];
   if (typeof chapterSegments === 'function') segs = chapterSegments(chId);
   if (!segs.length) {
     const notes = (book.sectionNotes && book.sectionNotes[chId]) || [];
-    segs = notes.map((sec) => ({ id: sec.id, words: 0 }));
+    segs = notes.map((sec) => ({ id: sec.id }));
   }
-  let current = 0;
-  let target = 0;
-  let complete = segs.length > 0;
-  let hasAny = false;
+  const seen = new Set();
   for (const seg of segs) {
-    if (typeof seg.words === 'number') current += seg.words;
-    const goal = seg.id ? sectionGoalOf(chId, seg.id) : null;
-    if (!goal || !goal.target) complete = false;
-    else { target += goal.target; hasAny = true; }
+    if (!seg.id) continue;
+    if (seen.has(seg.id)) continue;
+    seen.add(seg.id);
+    relevant++;
+    const goal = sectionGoalOf(chId, seg.id);
+    if (goal && goal.target > 0) {
+      planned += goal.target;
+      covered++;
+    }
   }
-  if (!hasAny) {
-    const goal = chapterGoalOf(chId);
-    const current = currentOverride == null ? chapterWords(chId) : currentOverride;
-    return { mode: 'chapter', complete: true, partial: false, current, target: goal ? goal.target : 0, done: goal ? (goal.target > 0 ? current >= goal.target : !!goal.done) : false };
+  const chapterGoal = chapterGoalOf(chId);
+  const chapterTarget = chapterGoal ? chapterGoal.target : 0;
+  const remaining = planned > 0 && chapterTarget > planned ? chapterTarget - planned : 0;
+  const overplanned = planned > chapterTarget && chapterTarget > 0 ? planned - chapterTarget : 0;
+  return {
+    planned,
+    relevant,
+    covered,
+    chapterTarget,
+    partial: planned > 0 && covered < relevant,
+    remaining,
+    overplanned
+  };
+}
+function chapterGoalPlanText(plan) {
+  if (!plan || plan.planned <= 0) return '';
+  if (plan.overplanned > 0) {
+    return t('Verplant {planned} ・ Überplant {overplanned}', { planned: fmtNum(plan.planned), overplanned: fmtNum(plan.overplanned) });
   }
-  if (!complete) return { mode: 'sections', complete: false, partial: true, current, target, done: false };
-  return { mode: 'sections', complete: true, partial: false, current, target, done: current >= target };
+  if (plan.remaining > 0) {
+    return t('Verplant {planned} ・ Nicht verplant {remaining}', { planned: fmtNum(plan.planned), remaining: fmtNum(plan.remaining) });
+  }
+  const chapterGoal = plan.chapterTarget || 0;
+  if (chapterGoal > 0) return t('Verplant {planned} ・ Nicht verplant 0', { planned: fmtNum(plan.planned) });
+  return t('Verplant {planned}', { planned: fmtNum(plan.planned) });
 }
 const isStory = (chId, meta = book) => STORY_KINDS.includes(chapterKind(chId, meta));
 // a prologue or an epilogue: story that stands outside the numbering

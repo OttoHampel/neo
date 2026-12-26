@@ -88,7 +88,7 @@ test('setting a target shows current words / target in the chapter pane', async 
     await setChapterGoalTarget(id, '500');
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2 / 500');
+  assert.equal(await goalRow(), '2 ・ 500');
 });
 
 test('a target is reached automatically and card progress is visible', async () => {
@@ -97,11 +97,11 @@ test('a target is reached automatically and card progress is visible', async () 
     await setChapterGoalTarget(id, '2');
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '2 / 2');
+  assert.equal(await goalRow(), '2 ・ 2');
   assert.equal(await goalIcon(), '');
   await js(`document.querySelector('.tab[data-tab="outline"]').click()`);
   await tick(300);
-  assert.match(await cardGoal(), /^2 \/ 2 words$|^2 \/ 2 characters$/);
+  assert.match(await cardGoal(), /^2 ・ 2 words$|^2 ・ 2 characters$/);
 });
 
 test('deleting words below the target makes the chapter unfinished', async () => {
@@ -113,7 +113,7 @@ test('deleting words below the target makes the chapter unfinished', async () =>
     syncChapter(body, id);
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '1 / 2');
+  assert.equal(await goalRow(), '1 ・ 2');
   assert.equal(await goalIcon(), '');
 });
 
@@ -145,13 +145,13 @@ test('the done status can be toggled without losing the target', async () => {
     await setChapterGoalTarget(id, '500');
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '1 / 500');
+  assert.equal(await goalRow(), '1 ・ 500');
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
     await toggleChapterGoalDone(id);
   })()`);
   await tick(300);
-  assert.equal(await goalRow(), '1 / 500');
+  assert.equal(await goalRow(), '1 ・ 500');
 });
 
 test('removing a goal restores the plain count and Undo brings it back', async () => {
@@ -185,7 +185,7 @@ test('the status bar uses the selected chapter and book goal totals', async () =
     updateCounters();
   })()`);
   await tick(300);
-  assert.equal(await statusText(), '2 / 2');
+  assert.equal(await statusText(), '2 ・ 2');
 
   await js(`(async () => {
     const id = book.chapterOrder.find((c) => isStory(c));
@@ -195,7 +195,7 @@ test('the status bar uses the selected chapter and book goal totals', async () =
     syncChapter(body, id);
   })()`);
   await tick(300);
-  assert.equal(await statusText(), '1 / 2');
+  assert.equal(await statusText(), '1 ・ 2');
 
   await js(`(async () => {
     const ids = book.chapterOrder.filter((c) => isStory(c));
@@ -212,7 +212,7 @@ test('the status bar uses the selected chapter and book goal totals', async () =
 
   await js(`wordMode = 'book'; updateCounters()`);
   await tick(300);
-  assert.equal(await statusText(), '1 / 2');
+  assert.equal(await statusText(), '1 ・ 2');
 });
 
 test('the Outline list shows plain chapter counts', async () => {
@@ -233,7 +233,7 @@ test('the Outline list shows plain chapter counts', async () => {
     await setChapterGoalTarget(id, '2');
   })()`);
   await tick(300);
-  assert.equal(await outlineCount(), '1 / 2');
+  assert.equal(await outlineCount(), '1 ・ 2');
   assert.equal(await outlineGoalIcon(), '');
 
   await js(`(async () => {
@@ -244,7 +244,7 @@ test('the Outline list shows plain chapter counts', async () => {
     syncChapter(body, id);
   })()`);
   await tick(300);
-  assert.equal(await outlineCount(), '2 / 2');
+  assert.equal(await outlineCount(), '2 ・ 2');
   assert.equal(await outlineGoalIcon(), '');
   const color = await outlineCountColor();
 
@@ -256,7 +256,7 @@ test('the Outline list shows plain chapter counts', async () => {
     syncChapter(body, id);
   })()`);
   await tick(300);
-  assert.equal(await outlineCount(), '1 / 2');
+  assert.equal(await outlineCount(), '1 ・ 2');
   assert.equal(await outlineGoalIcon(), '');
 
   await js(`(async () => {

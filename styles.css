@@ -1125,6 +1125,7 @@ body.vim-nav .chapter-body, body.vim-nav #aux-editor { caret-color: var(--accent
 .ol-text:empty::before { color: #b9b4a8; font-style: italic; }
 .ol-count { flex-shrink: 0; font-size: 11px; color: inherit; white-space: nowrap; }
 .ol-section-count { font-size: 10px; font-variant-numeric: tabular-nums; }
+.ol-plan { flex-shrink: 0; margin-left: 10px; font-size: 10px; color: inherit; white-space: nowrap; }
 .goal-partial { font-style: italic; }
 .ol-chapter .ol-text:empty::before { content: var(--ph-ol-chapter, 'What happens in this chapter…'); }
 .ol-section .ol-text:empty::before { content: var(--ph-ol-section, 'What happens in this section…'); }
@@ -1213,6 +1214,7 @@ body.light .ob-card { box-shadow: 0 0 0 1px #d9d3c4, 0 3px 8px rgba(60,50,30,0.1
 .ob-text.empty { color: #9a9486; font-style: italic; }
 .ob-card.unwritten .ob-text:not(.empty) { color: #807a6c; font-style: italic; }
 .ob-foot { font-size: 0.82em; color: var(--card-soft); }
+.ob-plan { margin-top: 4px; font-size: 0.78em; color: inherit; white-space: nowrap; }
 .ob-chapter-goal { margin-top: 5px; font-size: 0.82em; color: var(--card-soft); white-space: nowrap; }
 
 /* a script's board: each scene its own card, no chapters to gather them */
@@ -1403,6 +1405,7 @@ body.focus-mode .walk-note { opacity: 0.6; }
 }
 .nav-item:hover .n-row, .nav-item.current .n-row { color: #eee; }
 .nav-item .n-words { font-size: 11px; color: #5d5d5d; }
+.nav-item .n-plan { margin-left: 8px; font-size: 10px; color: inherit; white-space: nowrap; }
 .nav-item .n-label {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px;
 }

@@ -27,8 +27,6 @@ function syncChapterGoalStatus() {
           changed = true;
         }
       }
-      const sectionMap = book.sectionGoals && book.sectionGoals[chId];
-      if (sectionMap && Object.values(sectionMap).some((goal) => goal && Number(goal.target) > 0)) continue;
     }
     if (!book.chapterGoals) continue;
     const goal = chapterGoalOf(chId);
@@ -82,10 +80,16 @@ function updateBookCounters(total, wc) {
   const totals = chapterGoalTotals();
   if (wordMode === 'book') {
     if (totals.target > 0) {
-      setText(wc, t('{current} / {target}', { current: fmtNum(total), target: fmtNum(totals.target) }));
+      let text = t('{current} ・ {target}', { current: fmtNum(total), target: fmtNum(totals.target) });
+      const planText = chapterGoalPlanText({ chapterTarget: totals.target, planned: totals.planned, remaining: totals.remaining, overplanned: totals.overplanned });
+      if (planText) text += ' ・ ' + planText;
+      setText(wc, text);
       wc.classList.toggle('goal-partial', !!totals.partial);
     } else {
-      setText(wc, countLabel(total));
+      let text = countLabel(total);
+      const planText = chapterGoalPlanText({ chapterTarget: totals.target, planned: totals.planned, remaining: totals.remaining, overplanned: totals.overplanned });
+      if (planText) text += ' ・ ' + planText;
+      setText(wc, text);
       wc.classList.remove('goal-partial');
     }
   }
@@ -96,12 +100,21 @@ function updateBookCounters(total, wc) {
     const n = cur ? chapterWords(cur) : 0;
     const goal = cur ? chapterGoalState(cur, n) : null;
     if (goal && goal.target > 0) {
-      setText(wc, t('{current} / {target}', { current: fmtNum(n), target: fmtNum(goal.target) }));
+      let text = t('{current} ・ {target}', { current: fmtNum(n), target: fmtNum(goal.target) });
+      const plan = chapterGoalPlan(cur);
+      const planText = chapterGoalPlanText(plan);
+      if (planText) text += ' ・ ' + planText;
+      setText(wc, text);
       wc.classList.toggle('goal-partial', !!goal.partial);
     } else {
-      setText(wc, cur && chapterKind(cur) !== 'chapter'
+      let text = cur && chapterKind(cur) !== 'chapter'
         ? (byChars() ? t('{name}: {n} characters', { name: chapterName(cur), n }) : t('{name}: {n} words', { name: chapterName(cur), n }))
-        : (byChars() ? t('ch. {ch}: {n} characters', { ch: cur ? chapterNumber(cur) : 0, n }) : t('ch. {ch}: {n} words', { ch: cur ? chapterNumber(cur) : 0, n })));
+        : (byChars() ? t('ch. {ch}: {n} characters', { ch: cur ? chapterNumber(cur) : 0, n }) : t('ch. {ch}: {n} words', { ch: cur ? chapterNumber(cur) : 0, n }));
+      if (cur) {
+        const planText = chapterGoalPlanText(chapterGoalPlan(cur));
+        if (planText) text += ' ・ ' + planText;
+      }
+      setText(wc, text);
       wc.classList.remove('goal-partial');
     }
   }

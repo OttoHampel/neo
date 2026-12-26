@@ -41,26 +41,53 @@ test('one section goal makes a partial chapter target and never completes the ch
     ensureChapterSectionIds(body, chId);
     syncChapter(body, chId);
     await setSectionGoalTarget(chId, 'sec-a', '1');
+    await setChapterGoalTarget(chId, '10');
   })()`);
   await tick(300);
-  const summary = await js(`chapterSectionGoalSummary(book.chapterOrder[0])`);
-  assert.equal(summary.partial, true);
-  assert.equal(summary.complete, false);
-  assert.equal(summary.done, false);
-  assert.equal(summary.target, 1);
+  const summary = await js(`(() => {
+    const ch = book.chapterOrder[0];
+    return { goal: chapterGoalOf(ch), plan: chapterGoalPlan(ch), state: chapterGoalState(ch, 2) };
+  })()`);
+  assert.equal(summary.goal.target, 10);
+  assert.equal(summary.plan.partial, true);
+  assert.equal(summary.plan.planned, 1);
+  assert.equal(summary.plan.remaining, 9);
+  assert.equal(summary.state.done, false);
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 1 ・ Nicht verplant 9');
 });
 
 test('goals on every section create the complete chapter sum', async () => {
   await js(`(async () => {
     const chId = book.chapterOrder[0];
     await setSectionGoalTarget(chId, 'sec-b', '1');
+    await setChapterGoalTarget(chId, '2');
   })()`);
   await tick(300);
-  const summary = await js(`chapterSectionGoalSummary(book.chapterOrder[0])`);
-  assert.equal(summary.partial, false);
-  assert.equal(summary.complete, true);
-  assert.equal(summary.done, true);
-  assert.equal(summary.target, 2);
+  const summary = await js(`(() => {
+    const ch = book.chapterOrder[0];
+    return { goal: chapterGoalOf(ch), plan: chapterGoalPlan(ch), state: chapterGoalState(ch, 2) };
+  })()`);
+  assert.equal(summary.goal.target, 2);
+  assert.equal(summary.plan.partial, false);
+  assert.equal(summary.plan.planned, 2);
+  assert.equal(summary.plan.remaining, 0);
+  assert.equal(summary.state.done, true);
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 2 ・ Nicht verplant 0');
+});
+
+test('section goals overplanning the chapter target are shown as overplanned', async () => {
+  await js(`(async () => {
+    const chId = book.chapterOrder[0];
+    await setChapterGoalTarget(chId, '1000');
+    await setSectionGoalTarget(chId, 'sec-a', '600');
+    await setSectionGoalTarget(chId, 'sec-b', '500');
+  })()`);
+  await tick(300);
+  const plan = await js(`chapterGoalPlan(book.chapterOrder[0])`);
+  assert.equal(plan.planned, 1100);
+  assert.equal(plan.remaining, 0);
+  assert.equal(plan.overplanned, 100);
+  assert.equal(await js(`chapterGoalPlanText(chapterGoalPlan(book.chapterOrder[0]))`), 'Verplant 1,100 ・ Überplant 100');
 });
 
 test('deleting words under a section goal makes that section unfinished', async () => {
@@ -112,9 +139,12 @@ test('removing every section goal restores an independent chapter goal', async (
     await setChapterGoalTarget(chId, '20');
   })()`);
   await tick(300);
-  const summary = await js(`chapterSectionGoalSummary(book.chapterOrder[0])`);
-  assert.equal(summary.mode, 'chapter');
-  assert.equal(summary.target, 20);
+  const summary = await js(`(() => {
+    const ch = book.chapterOrder[0];
+    return { goal: chapterGoalOf(ch), plan: chapterGoalPlan(ch) };
+  })()`);
+  assert.equal(summary.goal.target, 20);
+  assert.equal(summary.plan.planned, 0);
 });
 
 async function main() {

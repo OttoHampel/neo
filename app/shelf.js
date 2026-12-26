@@ -1217,7 +1217,7 @@ function bookTile(meta, opts = {}) {
     bar.firstElementChild.style.width = pct + '%';
   }
   el.title = meta.wordGoal
-    ? (byChars() ? t('{title} — {count} / {goal} characters', { title: shownTitle(meta.title), count: meta.wordCount || 0, goal: meta.wordGoal }) : t('{title} — {count} / {goal} words', { title: shownTitle(meta.title), count: meta.wordCount || 0, goal: meta.wordGoal }))
+    ? (byChars() ? t('{title} — {count} ・ {goal} characters', { title: shownTitle(meta.title), count: meta.wordCount || 0, goal: meta.wordGoal }) : t('{title} — {count} ・ {goal} words', { title: shownTitle(meta.title), count: meta.wordCount || 0, goal: meta.wordGoal }))
     : shownTitle(meta.title);
   el.onclick = () => (opts.cover ? openTitlePage(opts.cover, meta) : openBook(meta.id));
   pressable(el, [el.title, meta.author ? t('by {author}', { author: meta.author }) : ''].filter(Boolean).join(', '));

@@ -563,15 +563,23 @@ function outlineLine(kind, chId, secId, index, label, text) {
   txt.spellcheck = false;
   txt.textContent = text;
   let count = null;
+  let planLabel = null;
   if (kind === 'chapter') {
     count = document.createElement('span');
     count.className = 'ol-count';
     const words = chapterWords(chId);
     const goal = chapterGoalState(chId, words);
+    const plan = chapterGoalPlan(chId);
+    const planText = chapterGoalPlanText(plan);
     count.textContent = goal && goal.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+      ? t('{current} ・ {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
     if (goal && goal.partial) count.classList.add('goal-partial');
+    if (planText) {
+      planLabel = document.createElement('span');
+      planLabel.className = 'ol-plan';
+      planLabel.textContent = planText;
+    }
   } else if (kind === 'section') {
     count = document.createElement('span');
     count.className = 'ol-count ol-section-count';
@@ -581,7 +589,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
     const words = seg ? seg.words : 0;
     const goal = sectionGoalState(chId, secId, words);
     count.textContent = goal && goal.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
+      ? t('{current} ・ {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
   }
 
@@ -822,6 +830,7 @@ function outlineLine(kind, chId, secId, index, label, text) {
   line.appendChild(num);
   line.appendChild(txt);
   if (count) line.appendChild(count);
+  if (planLabel) line.appendChild(planLabel);
   return line;
 }
 

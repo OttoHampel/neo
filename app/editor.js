@@ -300,8 +300,6 @@ async function deleteChapterToDarlings(chId, quiet = false) {
 }
 
 async function setChapterGoalTarget(chId, raw) {
-  const sectionMap = book.sectionGoals && book.sectionGoals[chId];
-  if (sectionMap && Object.values(sectionMap).some((goal) => goal && Number(goal.target) > 0)) return false;
   const target = chapterGoalTarget(raw);
   if (raw.trim() && target === null) return false;
   const goal = chapterGoalOf(chId);
@@ -397,11 +395,9 @@ async function chapterMenu(chId, x = 0, y = 0, from = null) {
     const sectionMap = book.sectionGoals && book.sectionGoals[chId];
     const hasSectionGoals = !!(sectionMap && Object.values(sectionMap).some((entry) => entry && Number(entry.target) > 0));
     if (hasSectionGoals) {
-      items.push({ label: t('Chapter Goal from Section Goals'), value: 'chapterGoalFromSections', checked: true, disabled: true });
+      items.push({ label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' });
     } else {
-      items.push(
-        { label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' }
-      );
+      items.push({ label: goal && goal.target ? t('Change Chapter Goal…') : t('Set Chapter Goal…'), value: 'chapterGoal' });
     }
     if (!goal || !goal.target) {
       items.push({ label: goal && goal.done ? t('Mark Chapter Not Done') : t('Mark Chapter Done'), value: 'chapterGoalDone', checked: !!(goal && goal.done) });

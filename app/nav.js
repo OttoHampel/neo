@@ -57,8 +57,9 @@ function renderNav() {
     const words = story ? chapterWords(chId) : 0;
     const goalState = story ? chapterGoalState(chId, words) : null;
     const goalText = goalState && goalState.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goalState.target) })
+      ? t('{current} ・ {target}', { current: fmtNum(words), target: fmtNum(goalState.target) })
       : '';
+    const planText = story ? chapterGoalPlanText(chapterGoalPlan(chId)) : '';
     const flagged = !!document.querySelector(`.chapter[data-id="${chId}"] .ph-mark`);
     const chTitle = story ? (book.chapterTitles || {})[chId] : '';
     const item = document.createElement('div');
@@ -66,7 +67,7 @@ function renderNav() {
       (chId === currentChapterId ? ' current' : '') + (chId === justAddedEntry ? ' just-added' : '');
     item.dataset.id = chId;
     item.innerHTML = `<div class="n-row" title="${t('Drag to reorder chapters')}"><span class="n-label"></span>
-      <span style="display:flex;align-items:center">${story ? `<span class="n-words${goalState && goalState.partial ? ' goal-partial' : ''}">${goalText || fmtNum(words)}</span>` : ''}${flagged ? `<span class="n-flag" title="${t('Unresolved placeholder')}"></span>` : ''}</span></div>`;
+      <span style="display:flex;align-items:center">${story ? `<span class="n-words${goalState && goalState.partial ? ' goal-partial' : ''}">${goalText || fmtNum(words)}</span>${planText ? `<span class="n-plan">${planText}</span>` : ''}` : ''}${flagged ? `<span class="n-flag" title="${t('Unresolved placeholder')}"></span>` : ''}</span></div>`;
     item.querySelector('.n-label').textContent = chId === solo
       ? (book.title ? shownTitle(book.title) : t('The story'))
       : (chTitle ? `${chapterMark(chId)} · ${chTitle}` : chapterName(chId));

@@ -11,11 +11,13 @@ const end = app.indexOf('const isStory', start);
 const context = vm.createContext({
   book: null,
   isStory: () => true,
-  chapterWords: (chId) => ({ 'ch-a': 120, 'ch-b': 300 }[chId] || 0)
+  chapterWords: (chId) => ({ 'ch-a': 120, 'ch-b': 300 }[chId] || 0),
+  fmtNum: (n) => String(n),
+  t: (text, values) => values ? Object.entries(values).reduce((s, [key, value]) => s.replaceAll('{' + key + '}', String(value)), text) : text
 });
 vm.runInContext(app.slice(start, end), context);
-vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterSectionGoalSummary };', context);
-const { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterSectionGoalSummary } = context.api;
+vm.runInContext('this.api = { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterGoalPlan, chapterGoalPlanText };', context);
+const { chapterGoalOf, chapterGoalTarget, chapterGoalState, chapterGoalTotals, sectionGoalOf, sectionGoalState, chapterGoalPlan, chapterGoalPlanText } = context.api;
 
 test('old chapters without chapterGoals have no goal', () => {
   context.book = { chapterGoals: undefined };
@@ -54,9 +56,12 @@ test('a target becomes done at its word count and unfinished below it', () => {
 });
 
 test('a chapter without a target keeps only its manual done status', () => {
-  context.book = { chapterGoals: { 'ch-one': { done: true } } };
-  assert.equal(chapterGoalState('ch-one', 0).target, 0);
-  assert.equal(chapterGoalState('ch-one', 0).done, true);
+  context.book = { chapterGoals: { 'ch-one': { done: true } }, sectionGoals: {} };
+  context.chapterSegments = () => [];
+  const state = chapterGoalState('ch-one', 0);
+  assert.ok(state);
+  assert.equal(state.target, 0);
+  assert.equal(state.done, true);
 });
 
 test('chapter goal totals sum only chapters that have targets', () => {
@@ -67,7 +72,7 @@ test('chapter goal totals sum only chapters that have targets', () => {
       'ch-b': { target: 200, done: true }
     }
   };
-  assert.deepEqual(JSON.parse(JSON.stringify(chapterGoalTotals())), { current: 420, target: 700, partial: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(chapterGoalTotals())), { current: 420, target: 700, partial: false, planned: 0, remaining: 0, overplanned: 0 });
 });
 
 test('section goal parsing and progress stay separate from chapter goals', () => {
@@ -94,12 +99,14 @@ test('all section goals make a complete derived chapter target', () => {
     { id: 'sec-a', words: 300 },
     { id: 'sec-b', words: 200 }
   ];
-  const summary = chapterSectionGoalSummary('ch-one');
-  assert.equal(summary.mode, 'sections');
-  assert.equal(summary.complete, true);
-  assert.equal(summary.partial, false);
-  assert.equal(summary.target, 500);
-  assert.equal(summary.done, true);
+  const goal = chapterGoalOf('ch-one');
+  const plan = chapterGoalPlan('ch-one');
+  const state = chapterGoalState('ch-one', 999);
+  assert.equal(state.target, 999);
+  assert.equal(state.complete, true);
+  assert.equal(plan.planned, 500);
+  assert.equal(plan.partial, false);
+  assert.equal(goal.target, 999);
 });
 
 test('missing one section goal makes the chapter target partial and never done', () => {
@@ -110,11 +117,13 @@ test('missing one section goal makes the chapter target partial and never done',
     { id: 'sec-a', words: 300 },
     { id: 'sec-b', words: 100 }
   ];
-  const summary = chapterSectionGoalSummary('ch-one');
-  assert.equal(summary.complete, false);
-  assert.equal(summary.partial, true);
-  assert.equal(summary.target, 300);
-  assert.equal(summary.done, false);
+  const goal = chapterGoalOf('ch-one');
+  const plan = chapterGoalPlan('ch-one');
+  const state = chapterGoalState('ch-one', 400);
+  assert.equal(state.target, 0);
+  assert.equal(plan.partial, true);
+  assert.equal(plan.planned, 300);
+  assert.equal(goal ? goal.target : 0, 0);
 });
 
 test('a complete section sum ignores an extra independent chapter target', () => {
@@ -131,7 +140,10 @@ test('a complete section sum ignores an extra independent chapter target', () =>
     { id: 'sec-a', words: 300 },
     { id: 'sec-b', words: 200 }
   ];
-  assert.equal(chapterSectionGoalSummary('ch-one').target, 500);
+  const goal = chapterGoalOf('ch-one');
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(goal.target, 999);
+  assert.equal(plan.planned, 500);
 });
 
 test('removing all section goals falls back to the independent chapter target', () => {
@@ -143,8 +155,91 @@ test('removing all section goals falls back to the independent chapter target', 
     { id: 'sec-a', words: 400 },
     { id: 'sec-b', words: 300 }
   ];
-  const summary = chapterSectionGoalSummary('ch-one');
-  assert.equal(summary.mode, 'chapter');
-  assert.equal(summary.partial, false);
-  assert.equal(summary.target, 1000);
+  const goal = chapterGoalOf('ch-one');
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(goal.target, 1000);
+  assert.equal(plan.planned, 0);
+  assert.equal(plan.partial, false);
+});
+
+test('planned section targets leave and overrun the chapter target correctly', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1200, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 400, done: false },
+        'sec-b': { target: 300, done: false },
+        'sec-c': { target: 300, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-b', words: 300 },
+    { id: 'sec-c', words: 300 }
+  ];
+  let plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 1000);
+  assert.equal(plan.remaining, 200);
+  assert.equal(plan.overplanned, 0);
+
+  context.book.sectionGoals['ch-one']['sec-c'].target = 500;
+  plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 1200);
+  assert.equal(plan.remaining, 0);
+  assert.equal(plan.overplanned, 0);
+
+  context.book.sectionGoals['ch-one']['sec-c'].target = 700;
+  plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 1400);
+  assert.equal(plan.remaining, 0);
+  assert.equal(plan.overplanned, 200);
+});
+
+test('duplicate section segments are counted once', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 400, done: false },
+        'sec-b': { target: 300, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-b', words: 300 }
+  ];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 700);
+  assert.equal(plan.remaining, 300);
+  assert.equal(plan.relevant, 2);
+});
+
+test('the chapter plan distinguishes remaining and overplanned words', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1200, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 400, done: false },
+        'sec-b': { target: 300, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-b', words: 300 }
+  ];
+  const plan = chapterGoalPlan('ch-one');
+  assert.equal(plan.planned, 700);
+  assert.equal(plan.remaining, 500);
+  assert.equal(plan.overplanned, 0);
+  assert.equal(chapterGoalPlanText(plan), 'Verplant 700 ・ Nicht verplant 500');
+  context.book.sectionGoals['ch-one']['sec-b'].target = 900;
+  const over = chapterGoalPlan('ch-one');
+  assert.equal(over.planned, 1300);
+  assert.equal(over.remaining, 0);
+  assert.equal(over.overplanned, 100);
+  assert.equal(chapterGoalPlanText(over), 'Verplant 1300 ・ Überplant 100');
 });

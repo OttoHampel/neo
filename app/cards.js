@@ -550,11 +550,12 @@ function chapterCard(chId, opening, solo) {
   text.className = 'ob-text';
   card.append(head, text);
   const goal = chapterGoalState(chId, n);
+  let foot = null;
   if (goal) {
-    const foot = document.createElement('div');
+    foot = document.createElement('div');
     foot.className = 'ob-chapter-goal';
     const progress = goal.target
-      ? t('{current} / {target} {unit}', {
+      ? t('{current} ・ {target} {unit}', {
         current: fmtNum(n),
         target: fmtNum(goal.target),
         unit: byChars() ? t('characters') : t('words')
@@ -562,7 +563,14 @@ function chapterCard(chId, opening, solo) {
       : '';
     foot.textContent = progress;
     foot.hidden = !foot.textContent;
-    card.appendChild(foot);
+    if (progress) card.appendChild(foot);
+  }
+  const planText = chapterGoalPlanText(chapterGoalPlan(chId));
+  if (planText) {
+    const plan = document.createElement('div');
+    plan.className = 'ob-plan';
+    plan.textContent = planText;
+    card.appendChild(plan);
   }
   cell.dataset.excerpt = opening && opening.first ? quoted(opening.first) : '';
   fillCardText(cell, (book.chapterNotes || {})[chId] || '');
@@ -589,7 +597,7 @@ function sectionCard(chId, seg, segIdx, letterIdx) {
   foot.className = 'ob-foot';
   const goal = seg.id ? sectionGoalState(chId, seg.id, seg.words) : null;
   foot.textContent = goal && goal.target
-    ? t('{current} / {target}', { current: fmtNum(seg.words), target: fmtNum(goal.target) })
+    ? t('{current} ・ {target}', { current: fmtNum(seg.words), target: fmtNum(goal.target) })
     : (seg.words ? cardWords(seg.words) : t('not written yet'));
   card.append(head, text, foot);
   card.classList.toggle('unwritten', !seg.words);
