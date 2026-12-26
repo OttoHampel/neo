@@ -62,10 +62,6 @@ const outlineGoalIcon = () => js(`(() => {
   const icon = document.querySelector('.ol-chapter[data-ch-id="' + id + '"] .ol-goal-done');
   return icon ? icon.textContent : '';
 })()`);
-const outlineTotal = () => js(`(() => {
-  const total = document.querySelector('.ol-goal-total');
-  return total ? total.textContent : '';
-})()`);
 const statusText = () => js(`document.getElementById('word-counter').textContent`);
 const statusColor = () => js(`getComputedStyle(document.getElementById('word-counter')).color`);
 const outlineCountColor = () => js(`(() => {

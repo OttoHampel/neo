@@ -558,7 +558,7 @@ function chapterCard(chId, opening, solo) {
         current: fmtNum(n),
         target: fmtNum(goal.target),
         unit: byChars() ? t('characters') : t('words')
-      }) + (goal.partial ? ' · ' + t('Partial target') : '')
+      })
       : '';
     foot.textContent = progress;
     foot.hidden = !foot.textContent;

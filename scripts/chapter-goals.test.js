@@ -116,3 +116,35 @@ test('missing one section goal makes the chapter target partial and never done',
   assert.equal(summary.target, 300);
   assert.equal(summary.done, false);
 });
+
+test('a complete section sum ignores an extra independent chapter target', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 999, done: false } },
+    sectionGoals: {
+      'ch-one': {
+        'sec-a': { target: 300, done: false },
+        'sec-b': { target: 200, done: false }
+      }
+    }
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 300 },
+    { id: 'sec-b', words: 200 }
+  ];
+  assert.equal(chapterSectionGoalSummary('ch-one').target, 500);
+});
+
+test('removing all section goals falls back to the independent chapter target', () => {
+  context.book = {
+    chapterGoals: { 'ch-one': { target: 1000, done: false } },
+    sectionGoals: {}
+  };
+  context.chapterSegments = () => [
+    { id: 'sec-a', words: 400 },
+    { id: 'sec-b', words: 300 }
+  ];
+  const summary = chapterSectionGoalSummary('ch-one');
+  assert.equal(summary.mode, 'chapter');
+  assert.equal(summary.partial, false);
+  assert.equal(summary.target, 1000);
+});

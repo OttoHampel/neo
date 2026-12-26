@@ -501,18 +501,6 @@ function renderOutline(focusTarget) {
     }
   });
 
-  const totals = chapterGoalTotals();
-  if (totals.target > 0) {
-    const total = document.createElement('div');
-    total.className = 'ol-goal-total';
-    const value = document.createElement('span');
-    value.className = 'ol-count ol-total-value';
-    value.textContent = t('{current} / {target}', { current: fmtNum(totals.current), target: fmtNum(totals.target) })
-      + (totals.partial ? ' · ' + t('Partial target') : '');
-    total.appendChild(value);
-    wrap.appendChild(total);
-  }
-
   const hint = document.createElement('div');
   hint.className = 'ol-hint';
   hint.textContent = t('Enter — new chapter · Tab — make it a section, or a new section below one · ⇧Tab — make it a chapter again · Backspace on an empty line removes it');
@@ -581,8 +569,9 @@ function outlineLine(kind, chId, secId, index, label, text) {
     const words = chapterWords(chId);
     const goal = chapterGoalState(chId, words);
     count.textContent = goal && goal.target
-      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) }) + (goal.partial ? ' · ' + t('Partial target') : '')
+      ? t('{current} / {target}', { current: fmtNum(words), target: fmtNum(goal.target) })
       : fmtNum(words);
+    if (goal && goal.partial) count.classList.add('goal-partial');
   } else if (kind === 'section') {
     count = document.createElement('span');
     count.className = 'ol-count ol-section-count';

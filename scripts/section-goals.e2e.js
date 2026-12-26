@@ -81,6 +81,29 @@ test('deleting words under a section goal makes that section unfinished', async 
   assert.equal(state.done, false);
 });
 
+test('Outline separates chapter and section counts and has no summary row', async () => {
+  await js(`library.outlineView = 'list'; document.querySelector('.tab[data-tab="outline"]').click()`);
+  await tick(300);
+  const result = await js(`(() => {
+    const chapter = document.querySelector('.ol-line.ol-chapter');
+    const section = document.querySelector('.ol-line.ol-section');
+    return {
+      chapterCount: chapter && !!chapter.querySelector('.ol-count'),
+      sectionCount: section && !!section.querySelector('.ol-section-count'),
+      sectionIndent: section ? getComputedStyle(section).marginLeft : '',
+      chapterText: chapter && chapter.querySelector('.ol-count') ? chapter.querySelector('.ol-count').textContent : '',
+      sectionText: section && section.querySelector('.ol-section-count') ? section.querySelector('.ol-section-count').textContent : '',
+      summary: !!document.querySelector('.ol-goal-total')
+    };
+  })()`);
+  assert.equal(result.chapterCount, true);
+  assert.equal(result.sectionCount, true);
+  assert.notEqual(result.sectionIndent, '0px');
+  assert.equal(result.summary, false);
+  assert.doesNotMatch(result.chapterText, /Partial target|Teilziel|Total|Gesamt/);
+  assert.doesNotMatch(result.sectionText, /Partial target|Teilziel|Total|Gesamt/);
+});
+
 test('removing every section goal restores an independent chapter goal', async () => {
   await js(`(async () => {
     const chId = book.chapterOrder[0];
