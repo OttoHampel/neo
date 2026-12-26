@@ -581,15 +581,15 @@ function outlineLine(kind, chId, secId, index, label, text) {
       tooltip.setAttribute('aria-hidden', 'true');
       if (plan.overplanned > 0) {
         const unit = byChars() ? t('characters') : t('words');
-        tooltip.append(document.createTextNode(t('{planned} {unit} planned · ', {
-          planned: fmtNum(plan.planned), unit
-        })));
-        const over = document.createElement('span');
-        over.className = 'ol-plan-over';
-        over.textContent = t('{overplanned} {unit} overplanned', {
+        tooltip.append(document.createTextNode(t('{planned} {unit} planned · {overplanned} {unit} overplanned', {
+          planned: fmtNum(plan.planned),
           overplanned: fmtNum(plan.overplanned), unit
-        });
-        tooltip.appendChild(over);
+        })));
+        const overCount = document.createElement('span');
+        overCount.className = 'ol-plan-over-count';
+        overCount.textContent = fmtNum(plan.overplanned);
+        overCount.setAttribute('aria-hidden', 'true');
+        count.appendChild(overCount);
       } else {
         const unit = byChars() ? t('characters') : t('words');
         tooltip.append(document.createTextNode(t('{planned} {unit} planned · {remaining} {unit} free', {

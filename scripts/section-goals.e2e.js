@@ -182,15 +182,19 @@ test('overplanning reds only the overhang number', async () => {
   const result = await js(`(() => {
     const ch = book.chapterOrder[0];
     return {
-      overhangRed: !!document.querySelector('.ol-plan-over'),
-      overhangColor: document.querySelector('.ol-plan-over')
-        ? getComputedStyle(document.querySelector('.ol-plan-over')).color
+      overhangRed: !!document.querySelector('.ol-plan-over-count'),
+      overhangColor: document.querySelector('.ol-plan-over-count')
+        ? getComputedStyle(document.querySelector('.ol-plan-over-count')).color
+        : '',
+      tooltipColor: document.querySelector('.ol-plan-tooltip')
+        ? getComputedStyle(document.querySelector('.ol-plan-tooltip')).color
         : '',
       plan: chapterGoalPlanText(chapterGoalPlan(ch))
     };
   })()`);
   assert.equal(result.overhangRed, true);
   assert.notEqual(result.overhangColor, 'rgb(0, 0, 0)');
+  assert.equal(result.tooltipColor, 'rgb(0, 0, 0)');
   assert.match(result.plan, /overplanned|überplant/);
 });
 
